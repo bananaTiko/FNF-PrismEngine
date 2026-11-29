@@ -71,6 +71,11 @@ class Alphabet extends FlxSpriteGroup
 
 	private function updateAlignment()
 	{
+		updateAlignmentLetters();
+	}
+
+	private function updateAlignmentLetters()
+	{
 		if(fontText != null)
 		{
 			switch(alignment)
@@ -107,13 +112,147 @@ class Alphabet extends FlxSpriteGroup
 	{
 		newText = newText.replace('\\n', '\n');
 		clearLetters();
-		if(usesFont() || !canDrawAll(newText))
-			buildFontText(newText);
+
+		//Rich text tags (see parseTags) are stripped before anything measures the string
+		var styled:Array<StyledChar> = parseTags(newText);
+		var plain:String = plainText(styled);
+
+		if(usesFont() || !canDrawAll(plain))
+			buildFontText(plain);
 		else
-			createLetters(newText);
+			createLetters(plain, styled);
 		updateAlignment();
-		this.text = newText;
-		return newText;
+		this.text = plain;
+		return plain;
+	}
+
+	/**
+	 * Reads the tag syntax Better Alphabet uses, so menu text can be styled inline:
+	 * `<b>` bold, `<c=RRGGBB>` color, `<a=0.5>` alpha, `<s=1.5>` scale, `<W>` wavy, `<S>` shake.
+	 * Every one of them is closed by its own `</b>`, `</c>`, `</a>`, `</s>`, `</W>` or `</S>`.
+	 * Anything else between angle brackets is left in the text untouched.
+	 */
+	public static function parseTags(raw:String):Array<StyledChar>
+	{
+		var out:Array<StyledChar> = [];
+		if(raw == null) return out;
+
+		var style:LetterStyle = new LetterStyle();
+		var stack:Array<LetterStyle> = [];
+		var i:Int = 0;
+		while (i < raw.length)
+		{
+			var character:String = raw.charAt(i);
+			if(character == '<')
+			{
+				var close:Int = raw.indexOf('>', i + 1);
+				if(close > i)
+				{
+					var tag:String = raw.substring(i + 1, close).trim();
+					var opened:Bool = applyTag(tag, style, stack);
+					if(opened)
+					{
+						i = close + 1;
+						continue;
+					}
+				}
+			}
+			out.push({char: character, style: style});
+			i++;
+		}
+		return out;
+	}
+
+	static function applyTag(tag:String, style:LetterStyle, stack:Array<LetterStyle>):Bool
+	{
+		if(tag.length < 1) return false;
+
+		if(tag.charAt(0) == '/')
+		{
+			var closing:String = tag.substr(1).toLowerCase();
+			switch(closing)
+			{
+				case 'b', 'c', 'a', 's', 'w':
+					var previous:LetterStyle = (stack.length > 0) ? stack.pop() : new LetterStyle();
+					style.bold = previous.bold;
+					style.color = previous.color;
+					style.alpha = previous.alpha;
+					style.scale = previous.scale;
+					style.wave = previous.wave;
+					style.shake = previous.shake;
+					return true;
+				default:
+					return false;
+			}
+		}
+
+		var lower:String = tag.toLowerCase();
+		var push:Bool = false;
+		if(lower == 'b')
+		{
+			style.bold = true;
+			push = true;
+		}
+		else if(lower == 'w')
+		{
+			style.wave = true;
+			push = true;
+		}
+		else if(tag == 'S') //uppercase, lowercase <s> is scale
+		{
+			style.shake = true;
+			push = true;
+		}
+		else if(lower.startsWith('c='))
+		{
+			var hex:String = lower.substr(2).replace('#', '');
+			var parsed:Bool = false;
+			try
+			{
+				style.color = Std.parseInt('0x' + hex);
+				parsed = true;
+			}
+			catch(e:Dynamic) {}
+			if(!parsed) return false;
+			push = true;
+		}
+		else if(lower.startsWith('a='))
+		{
+			var value:Float = Std.parseFloat(lower.substr(2));
+			if(Math.isNaN(value)) return false;
+			style.alpha = Math.max(0, Math.min(1, value));
+			push = true;
+		}
+		else if(lower.startsWith('s='))
+		{
+			var value:Float = Std.parseFloat(lower.substr(2));
+			if(Math.isNaN(value) || value <= 0) return false;
+			style.scale = value;
+			push = true;
+		}
+		else return false;
+
+		if(push) stack.push(copyStyle(style));
+		return true;
+	}
+
+	static function copyStyle(style:LetterStyle):LetterStyle
+	{
+		var copy:LetterStyle = new LetterStyle();
+		copy.bold = style.bold;
+		copy.color = style.color;
+		copy.alpha = style.alpha;
+		copy.scale = style.scale;
+		copy.wave = style.wave;
+		copy.shake = style.shake;
+		return copy;
+	}
+
+	static function plainText(styled:Array<StyledChar>):String
+	{
+		var out:String = '';
+		for (entry in styled) out += entry.char;
+		return out;
 	}
 
 	/**
@@ -164,6 +303,7 @@ class Alphabet extends FlxSpriteGroup
 			}
 		}
 		letters = [];
+		_effects = [];
 		rows = 0;
 		if(fontText != null) fontText.text = '';
 	}
@@ -223,6 +363,21 @@ class Alphabet extends FlxSpriteGroup
 		}
 	}
 
+	//Letters inside a <W> or <S> tag drift from where the layout put them
+	var _effects:Array<LetterEffect> = [];
+	var _effectTime:Float = 0;
+	function updateLetterEffects(elapsed:Float)
+	{
+		if(_effects.length < 1) return;
+
+		_effectTime += elapsed;
+		for (i => effect in _effects)
+		{
+			if(effect.wave) effect.letter.y = effect.baseY + Math.sin(_effectTime * 6 + i * 0.45) * 7;
+			if(effect.shake) effect.letter.x = effect.baseX + FlxG.random.float(-1.5, 1.5);
+		}
+	}
+
 	override function update(elapsed:Float)
 	{
 		if (isMenuItem)
@@ -233,6 +388,7 @@ class Alphabet extends FlxSpriteGroup
 			if(changeY)
 				y = FlxMath.lerp((targetY * 1.3 * distancePerItem.y) + startPosition.y, y, lerpVal);
 		}
+		updateLetterEffects(elapsed);
 		super.update(elapsed);
 	}
 
@@ -249,7 +405,7 @@ class Alphabet extends FlxSpriteGroup
 
 	private static var Y_PER_ROW:Float = 85;
 
-	private function createLetters(newText:String)
+	private function createLetters(newText:String, ?styled:Array<StyledChar> = null)
 	{
 		var consecutiveSpaces:Int = 0;
 
@@ -258,7 +414,8 @@ class Alphabet extends FlxSpriteGroup
 		rows = 0;
 		for (i in 0...newText.length)
 		{
-			var character:String = newText.charAt(i);
+			var style:LetterStyle = (styled != null && i < styled.length) ? styled[i].style : null;
+			var character:String = (style != null) ? styled[i].char : newText.charAt(i);
 			if(character != '\n')
 			{
 				var spaceChar:Bool = (character == " " || (bold && character == "_"));
@@ -284,8 +441,22 @@ class Alphabet extends FlxSpriteGroup
 					letter.scale.y = scaleY;
 					letter.rowWidth = 0;
 
-					letter.setupAlphaCharacter(xPos, rows * Y_PER_ROW * scale.y, character, bold);
+					var letterBold:Bool = bold || (style != null && style.bold);
+					letter.setupAlphaCharacter(xPos, rows * Y_PER_ROW * scale.y, character, letterBold);
 					@:privateAccess letter.parent = this;
+
+					if(style != null)
+					{
+						if(style.color != null) letter.color = style.color;
+						letter.alpha = style.alpha;
+						if(style.scale != 1)
+						{
+							letter.scale.set(scaleX * style.scale, scaleY * style.scale);
+							letter.updateHitbox();
+						}
+						if(style.wave || style.shake)
+							_effects.push({letter: letter, wave: style.wave, shake: style.shake, baseX: letter.x, baseY: letter.y});
+					}
 
 					letter.row = rows;
 					var off:Float = 0;
@@ -328,6 +499,32 @@ typedef Letter = {
 	?anim:Null<String>,
 	?offsets:Array<Float>,
 	?offsetsBold:Array<Float>
+}
+
+/** The styling collected from a letter's rich text tags. */
+class LetterStyle
+{
+	public var bold:Bool = false;
+	public var color:Null<FlxColor> = null;
+	public var alpha:Float = 1;
+	public var scale:Float = 1;
+	public var wave:Bool = false;
+	public var shake:Bool = false;
+
+	public function new() {}
+}
+
+typedef StyledChar = {
+	var char:String;
+	var style:LetterStyle;
+}
+
+typedef LetterEffect = {
+	var letter:AlphaCharacter;
+	var wave:Bool;
+	var shake:Bool;
+	var baseX:Float;
+	var baseY:Float;
 }
 
 class AlphaCharacter extends FlxSprite

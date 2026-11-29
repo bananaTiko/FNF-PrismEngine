@@ -2967,6 +2967,11 @@ class PlayState extends MusicBeatState
 					StoryMenuState.weekCompleted.set(WeekData.weeksList[storyWeek], true);
 					Highscore.saveWeekScore(WeekData.getWeekFileName(), campaignScore, storyDifficulty);
 
+					#if ACHIEVEMENTS_ALLOWED
+					//Sp. Collab 1 is the only week whose week name ("collab1") differs from its file name
+					if(WeekData.getWeekFileName() == 'spaghetti') Achievements.unlock('collab1_clear');
+					#end
+
 					FlxG.save.data.weekCompleted = StoryMenuState.weekCompleted;
 					FlxG.save.flush();
 				}
