@@ -2969,7 +2969,7 @@ class PlayState extends MusicBeatState
 
 					#if ACHIEVEMENTS_ALLOWED
 					//Sp. Collab 1 is the only week whose week name ("collab1") differs from its file name
-					if(WeekData.getWeekFileName() == 'spaghetti') Achievements.unlock('collab1_clear');
+					if(WeekData.getWeekFileName() == 'spaghetti') Achievements.unlock('collab1_nomiss');
 					#end
 
 					FlxG.save.data.weekCompleted = StoryMenuState.weekCompleted;
