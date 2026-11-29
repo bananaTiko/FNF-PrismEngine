@@ -3647,7 +3647,6 @@ class PlayState extends MusicBeatState
 			if (!note.isSustainNote)
 			{
 				combo++;
-				if(combo > 9999) combo = 9999;
 				if(combo > maxCombo) maxCombo = combo;
 				popUpScore(note);
 			}
