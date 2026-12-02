@@ -2914,6 +2914,8 @@ class PlayState extends MusicBeatState
 
 		#if ACHIEVEMENTS_ALLOWED
 		var weekNoMiss:String = WeekData.getWeekFileName() + '_nomiss';
+		//Sp. Collab 1 is keyed by its week name ("collab1") instead of its file name.
+		if(WeekData.getWeekFileName() == 'spaghetti') weekNoMiss = 'collab1_nomiss';
 		checkForAchievement([weekNoMiss, 'ur_bad', 'ur_good', 'hype', 'two_keys', 'toastie' #if BASE_GAME_FILES, 'debugger' #end]);
 		#end
 
@@ -2966,11 +2968,6 @@ class PlayState extends MusicBeatState
 				if(!ClientPrefs.getGameplaySetting('practice') && !ClientPrefs.getGameplaySetting('botplay')) {
 					StoryMenuState.weekCompleted.set(WeekData.weeksList[storyWeek], true);
 					Highscore.saveWeekScore(WeekData.getWeekFileName(), campaignScore, storyDifficulty);
-
-					#if ACHIEVEMENTS_ALLOWED
-					//Sp. Collab 1 is the only week whose week name ("collab1") differs from its file name
-					if(WeekData.getWeekFileName() == 'spaghetti') Achievements.unlock('collab1_nomiss');
-					#end
 
 					FlxG.save.data.weekCompleted = StoryMenuState.weekCompleted;
 					FlxG.save.flush();
@@ -4247,7 +4244,10 @@ class PlayState extends MusicBeatState
 			if(!Achievements.exists(name)) continue;
 
 			var unlock:Bool = false;
-			if (name != WeekData.getWeekFileName() + '_nomiss') // common achievements
+			//Sp. Collab 1's achievement is named after its week ("collab1"), not its file ("spaghetti").
+			var noMissName:String = WeekData.getWeekFileName() + '_nomiss';
+			if (WeekData.getWeekFileName() == 'spaghetti') noMissName = 'collab1_nomiss';
+			if (name != noMissName) // common achievements
 			{
 				switch(name)
 				{
