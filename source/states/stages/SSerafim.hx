@@ -108,6 +108,7 @@ class SSerafim extends BaseStage
 	var cutsceneFinished:Bool = false;
 	var cutsceneSkipAllowed:Bool = true;
 	var canSkipCutscene:Bool = false;
+	var skipAcceptHeld:Bool = false;
 	var cutsceneFailed:Bool = false;
 	var normalZoom:Float = 0.5;
 
@@ -1137,22 +1138,19 @@ class SSerafim extends BaseStage
 		cutsceneTimer(20 / 24, function()
 			cutsceneSound = FlxG.sound.play(Paths.sound('sserafim/cutscene/start-cutscene')));
 
+		// The skip prompt used to wait for a first ACCEPT press before it appeared, which made
+		// the cutscene read as unskippable. Offer it once the shot has settled instead.
+		cutsceneTimer(0.6, showSkipPrompt);
+
 		// GF taps herself, then taps BF.
 		cutsceneTimer(245 / 24, function() setDarkenAmt(0.2, 0.01));
 		cutsceneTimer(251 / 24, function() setDarkenAmt(0, 0.8));
 		cutsceneTimer(406 / 24, function() setDarkenAmt(0.2, 0.01));
 		cutsceneTimer(411 / 24, function() setDarkenAmt(0, 0.8));
 
-		// The truck closes in, so the frame washes out and skipping stops here.
+		// The truck closes in and the frame washes out. Skipping stays available through the
+		// crash: skipIntroCutscene() rebuilds the wrecked diner either way.
 		cutsceneTimer(499 / 24, function() {
-			cutsceneSkipAllowed = false;
-			cutsceneSkipped = true;
-			canSkipCutscene = false;
-			FlxTween.tween(skipText, {alpha: 0}, 0.5, {
-				ease: FlxEase.quadIn,
-				onComplete: function(tween:FlxTween) skipText.visible = false
-			});
-
 			setAdjustColor(55, 0, -30, 49 / 24, FlxEase.sineOut);
 		});
 
@@ -1239,6 +1237,15 @@ class SSerafim extends BaseStage
 		camGame.fade(FlxColor.BLACK, 0.01, false, null, true);
 		camGame.fade(FlxColor.BLACK, 1.5, true, null, true);
 		new FlxTimer().start(1.5, function(tmr:FlxTimer) endIntroCutscene());
+	}
+
+	function showSkipPrompt()
+	{
+		if (skipText == null || skipText.visible) return;
+		canSkipCutscene = true;
+		skipAcceptHeld = game.controls != null && game.controls.ACCEPT;
+		skipText.visible = true;
+		FlxTween.tween(skipText, {alpha: 1}, 0.4, {ease: FlxEase.quadOut});
 	}
 
 	function skipIntroCutscene()
@@ -1341,21 +1348,13 @@ class SSerafim extends BaseStage
 			mouth.applyPose(mouth.character.getAnimationName());
 			mouth.advance();
 		}
-		if (cutscenePlaying && !cutsceneSkipped)
+		if (cutscenePlaying && !cutsceneFinished && canSkipCutscene && cutsceneSkipAllowed)
 		{
-			if (game.controls.ACCEPT && cutsceneSkipAllowed)
-			{
-				if (!canSkipCutscene)
-				{
-					canSkipCutscene = true;
-					if (skipText != null)
-					{
-						skipText.visible = true;
-						FlxTween.tween(skipText, {alpha: 1}, 0.4, {ease: FlxEase.quadOut});
-					}
-				}
-				else skipIntroCutscene();
-			}
+			// Only a fresh press counts, so an ACCEPT held over from the menu cannot skip the
+			// intro the moment the prompt appears.
+			var acceptNow:Bool = game.controls.ACCEPT;
+			if (acceptNow && !skipAcceptHeld) skipIntroCutscene();
+			skipAcceptHeld = acceptNow;
 		}
 	}
 
