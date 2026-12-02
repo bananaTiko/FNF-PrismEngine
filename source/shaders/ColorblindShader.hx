@@ -13,7 +13,17 @@ import openfl.filters.ShaderFilter;
 class ColorblindShader extends FlxShader
 {
 	public static final OFF:String = 'Off';
-	public static final MODES:Array<String> = [OFF, 'Protanopia', 'Deuteranopia', 'Tritanopia'];
+	public static final MODES:Array<String> = [
+		OFF,
+		'Protanopia',
+		'Protanomaly',
+		'Deuteranopia',
+		'Deuteranomaly',
+		'Tritanopia',
+		'Tritanomaly',
+		'Achromatopsia',
+		'Achromatomaly'
+	];
 
 	/**
 	 * Row-major matrices: output channel = row . input rgb.
@@ -34,6 +44,34 @@ class ColorblindShader extends FlxShader
 			1.255528, -0.076749, -0.178779,
 			-0.078411, 0.930809, 0.147602,
 			0.004733, 0.691367, 0.303900
+		],
+		// The -anomaly variants are the milder forms: same cone, reduced sensitivity
+		// instead of none, so they keep more of the original colour.
+		'Protanomaly' => [
+			0.817, 0.183, 0.000,
+			0.333, 0.667, 0.000,
+			0.000, 0.125, 0.875
+		],
+		'Deuteranomaly' => [
+			0.800, 0.200, 0.000,
+			0.258, 0.742, 0.000,
+			0.000, 0.142, 0.858
+		],
+		'Tritanomaly' => [
+			0.967, 0.033, 0.000,
+			0.000, 0.733, 0.267,
+			0.000, 0.183, 0.817
+		],
+		// Total and partial colour blindness: luma-preserving greys with a slight tint.
+		'Achromatopsia' => [
+			0.299, 0.587, 0.114,
+			0.299, 0.587, 0.114,
+			0.299, 0.587, 0.114
+		],
+		'Achromatomaly' => [
+			0.618, 0.320, 0.062,
+			0.163, 0.775, 0.062,
+			0.163, 0.320, 0.516
 		]
 	];
 
