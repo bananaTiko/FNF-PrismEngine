@@ -179,7 +179,6 @@ class PlayState extends MusicBeatState
 	public var opponentStrums:FlxTypedGroup<StrumNote> = new FlxTypedGroup<StrumNote>();
 	public var playerStrums:FlxTypedGroup<StrumNote> = new FlxTypedGroup<StrumNote>();
 	public var grpNoteSplashes:FlxTypedGroup<NoteSplash> = new FlxTypedGroup<NoteSplash>();
-	public var grpHoldSplashes:FlxTypedGroup<SustainSplash> = new FlxTypedGroup<SustainSplash>();
 
 	public var camZooming:Bool = false;
 	public var camZoomingMult:Float = 1;
@@ -430,12 +429,7 @@ class PlayState extends MusicBeatState
 		dadGroup = new FlxSpriteGroup(DAD_X, DAD_Y);
 		gfGroup = new FlxSpriteGroup(GF_X, GF_Y);
 
-		//A stage JSON can build its stage from a script when the game has no class for it.
-		var scriptedStage:ScriptedStage = null;
-		if (stageData.script != null && stageData.script.length > 0)
-			scriptedStage = ScriptedStage.tryLoad(stageData.script);
-
-		if (scriptedStage == null) switch (curStage)
+		switch (curStage)
 		{
 			case 'stage': new StageWeek1(); 			//Week 1
 			case 'spooky': new Spooky();				//Week 2
@@ -602,7 +596,6 @@ class PlayState extends MusicBeatState
 		generateSong();
 
 		noteGroup.add(grpNoteSplashes);
-		noteGroup.add(grpHoldSplashes);
 
 		camFollow = new FlxObject();
 		camFollow.setPosition(camPos.x, camPos.y);
@@ -3429,14 +3422,6 @@ class PlayState extends MusicBeatState
 		});
 
 		noteMissCommon(daNote.noteData, daNote);
-
-		//Dropping a hold takes its splash with it.
-		if (daNote.isSustainNote && daNote.parent != null)
-		{
-			var droppedSplash:SustainSplash = daNote.parent.extraData.get('holdSplash');
-			if (droppedSplash != null) droppedSplash.stopSplash();
-		}
-
 		stagesFunc(function(stage:BaseStage) stage.noteMiss(daNote));
 		var result:Dynamic = callOnLuas('noteMiss', [notes.members.indexOf(daNote), daNote.noteData, daNote.noteType, daNote.isSustainNote]);
 		if(result != LuaUtils.Function_Stop && result != LuaUtils.Function_StopHScript && result != LuaUtils.Function_StopAll) callOnHScript('noteMiss', [daNote]);
@@ -3656,9 +3641,6 @@ class PlayState extends MusicBeatState
 			else strumPlayAnim(false, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate);
 			vocals.volume = 1;
 
-			//A hold's splash starts with its head note and runs until the tail ends.
-			if (!note.isSustainNote && note.tail.length > 0) spawnHoldSplashOnNote(note);
-
 			if (!note.isSustainNote)
 			{
 				combo++;
@@ -3714,22 +3696,6 @@ class PlayState extends MusicBeatState
 		splash.babyArrow = strum;
 		splash.spawnSplashNote(x, y, data, note);
 		grpNoteSplashes.add(splash);
-	}
-
-	/** The splash a hold shows on its receptor for as long as it is being sung. */
-	public function spawnHoldSplashOnNote(note:Note):Void {
-		if (note == null || note.tail.length < 1) return;
-		if (note.noteSplashData.disabled) return;
-		if (ClientPrefs.data.susSplashAlpha <= 0) return;
-		if (note.extraData.exists('holdSplash')) return;
-
-		var strum:StrumNote = playerStrums.members[note.noteData];
-		if (strum == null) return;
-
-		var splash:SustainSplash = grpHoldSplashes.recycle(SustainSplash);
-		splash.setupSusSplash(strum, note, playbackRate);
-		grpHoldSplashes.add(splash);
-		note.extraData.set('holdSplash', splash);
 	}
 
 	override function destroy() {

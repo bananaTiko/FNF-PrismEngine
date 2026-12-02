@@ -38,20 +38,6 @@ typedef CharacterFile = {
 	var healthbar_colors:Array<Int>;
 	var vocals_file:String;
 	@:optional var _editor_isPlayer:Null<Bool>;
-
-	// Optional motion/behaviour fields. They use the JSON names other Psych forks already
-	// ship, so a character file written for one of those keeps working here.
-	@:optional var health_drain:Bool;
-	@:optional var drain_amount:Float;
-	@:optional var drain_floor:Float;
-	@:optional var scare_bf:Bool;
-	@:optional var scare_gf:Bool;
-	@:optional var floating:Bool;
-	@:optional var floating_magnitude:Float;
-	@:optional var floating_speed:Float;
-	@:optional var orbit:Bool;
-	@:optional var orbit_radius:Float;
-	@:optional var orbit_speed:Float;
 }
 
 typedef AnimArray = {
@@ -102,33 +88,6 @@ class Character extends FlxSprite
 	public var skipSing:Bool = false;
 	public var hasMissAnimations:Bool = false;
 	public var vocalsFile:String = '';
-
-	// Character-level behaviour, all off unless the character JSON asks for it, so every
-	// character that ships today moves and behaves exactly as before.
-	public var healthDrain:Bool = false;
-	public var drainAmount:Float = 0.05;
-	public var drainFloor:Float = 0;
-	public var scareBF:Bool = false;
-	public var scareGF:Bool = false;
-	public var floating:Bool = false;
-	public var floatingMagnitude:Float = DEFAULT_FLOATING_MAGNITUDE;
-	public var floatingSpeed:Float = 1;
-	public var orbit:Bool = false;
-	public var orbitRadius:Float = DEFAULT_ORBIT_RADIUS;
-	public var orbitSpeed:Float = 1;
-
-	public static inline final DEFAULT_FLOATING_MAGNITUDE:Float = 0.6;
-	public static inline final DEFAULT_ORBIT_RADIUS:Float = 40;
-	/** Pixels of bob per unit of `floating_magnitude`, same as Synapse's numbers. */
-	static inline final FLOATING_SCALE:Float = 50;
-
-	// The motion is applied as a delta from the last frame's offset, so PlayState can still
-	// move the character around (resize, stage swap) without the two fighting.
-	var motionTime:Float = 0;
-	var motionOffsetX:Float = 0;
-	var motionOffsetY:Float = 0;
-	/** Last animation seen while looking for a sing to react to, for scare_bf/scare_gf. */
-	var lastScareWatch:String = null;
 
 	// Otis (the Stress speaker) fires a muzzle flash from V-Slice, drawn behind him.
 	var muzzleFlash:FlxSprite;
@@ -328,20 +287,6 @@ class Character extends FlxSprite
 		originalFlipX = (json.flip_x == true);
 		editorIsPlayer = json._editor_isPlayer;
 
-		// Optional behaviour fields; a missing field leaves the defaults above untouched.
-		healthDrain = json.health_drain == true;
-		drainAmount = validFloat(json.drain_amount, 0.05);
-		drainFloor = validFloat(json.drain_floor, 0);
-		scareBF = json.scare_bf == true;
-		scareGF = json.scare_gf == true;
-		floating = json.floating == true;
-		floatingMagnitude = validFloat(json.floating_magnitude, DEFAULT_FLOATING_MAGNITUDE);
-		floatingSpeed = validFloat(json.floating_speed, 1);
-		orbit = json.orbit == true;
-		orbitRadius = validFloat(json.orbit_radius, DEFAULT_ORBIT_RADIUS);
-		orbitSpeed = validFloat(json.orbit_speed, 1);
-		resetMotion();
-
 		// antialiasing
 		noAntialiasing = (json.no_antialiasing == true);
 		antialiasing = ClientPrefs.data.antialiasing ? !noAntialiasing : false;
@@ -399,12 +344,6 @@ class Character extends FlxSprite
 	override function update(elapsed:Float)
 	{
 		if(isAnimateAtlas) atlas.update(elapsed);
-
-		// Before the animation checks below: a character with no current animation still
-		// floats and still drains health.
-		updateCharMotion(elapsed);
-		updateHealthDrain(elapsed);
-		updateScare();
 
 		if(debugMode || (!isAnimateAtlas && animation.curAnim == null) || (isAnimateAtlas && (atlas.anim.curInstance == null || atlas.anim.curSymbol == null)))
 		{
@@ -469,88 +408,6 @@ class Character extends FlxSprite
 			playAnim('$name-loop');
 
 		super.update(elapsed);
-	}
-
-	static function validFloat(value:Dynamic, defaultValue:Float):Float
-	{
-		if(value == null) return defaultValue;
-		var parsed:Float = Std.parseFloat('' + value);
-		return Math.isNaN(parsed) ? defaultValue : parsed;
-	}
-
-	/** Idle bob and/or a circular path, driven by `floating` / `orbit` in the JSON. */
-	function updateCharMotion(elapsed:Float):Void
-	{
-		if(debugMode || (!floating && !orbit && motionOffsetX == 0 && motionOffsetY == 0)) return;
-
-		motionTime += elapsed;
-
-		var newX:Float = 0;
-		var newY:Float = 0;
-
-		if(floating) newY += (1 - Math.cos(motionTime * floatingSpeed)) * floatingMagnitude * FLOATING_SCALE;
-
-		if(orbit)
-		{
-			newX += Math.sin(motionTime * orbitSpeed) * orbitRadius;
-			newY += (1 - Math.cos(motionTime * orbitSpeed)) * orbitRadius;
-		}
-
-		x += newX - motionOffsetX;
-		y += newY - motionOffsetY;
-		motionOffsetX = newX;
-		motionOffsetY = newY;
-	}
-
-	/** Drops the character back on its stage position and stops the motion clock. */
-	public function resetMotion():Void
-	{
-		x -= motionOffsetX;
-		y -= motionOffsetY;
-		motionOffsetX = motionOffsetY = 0;
-		motionTime = 0;
-	}
-
-	/**
-	 * `health_drain`: the opponent bleeds the player's health while it is on screen.
-	 * Synapse applies this per opponent note; draining per second keeps the whole feature
-	 * inside Character, and `drain_floor` is the health it will never push below.
-	 */
-	function updateHealthDrain(elapsed:Float):Void
-	{
-		if(!healthDrain || isPlayer || !visible || drainAmount <= 0) return;
-
-		var playState:PlayState = PlayState.instance;
-		if(playState == null || playState.inCutscene || playState.health <= drainFloor) return;
-		if(!isOnScreen(playState.camGame)) return;
-
-		playState.health = Math.max(drainFloor, playState.health - drainAmount * elapsed * playState.healthLoss);
-	}
-
-	/**
-	 * `scare_bf` / `scare_gf`: whoever carries the flag scares the other side when it starts
-	 * singing, which is the trigger Synapse fires from its note-hit callbacks.
-	 */
-	function updateScare():Void
-	{
-		if(!scareBF && !scareGF) return;
-
-		var playState:PlayState = PlayState.instance;
-		if(playState == null) return;
-
-		var anim:String = getAnimationName();
-		if(anim == null || anim == lastScareWatch) return;
-		lastScareWatch = anim;
-		if(!anim.startsWith('sing')) return;
-
-		if(scareBF && playState.boyfriend != null && playState.boyfriend != this) scareCharacter(playState.boyfriend);
-		if(scareGF && playState.gf != null && playState.gf != this) scareCharacter(playState.gf);
-	}
-
-	function scareCharacter(target:Character):Void
-	{
-		if(target.animOffsets.exists('scared') && target.getAnimationName() != 'scared')
-			target.playAnim('scared', true);
 	}
 
 	inline public function isAnimationNull():Bool

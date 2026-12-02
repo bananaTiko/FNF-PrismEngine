@@ -28,12 +28,6 @@ typedef HScriptInfos = {
 
 class HScript extends Iris
 {
-	/**
-	 * Sends HScript errors to the on-screen strip as well as Main's console printer.
-	 * Scripts only exist after Main has installed its own `Iris.error`, so this wraps it.
-	 */
-	static var errorHandler:Bool = debug.ScriptErrorHandler.installIrisHook();
-
 	public var filePath:String;
 	public var modFolder:String;
 	public var returnValue:Dynamic;

@@ -1619,7 +1619,6 @@ class FunkinLua {
 		TextFunctions.implement(this);
 		ExtraFunctions.implement(this);
 		CustomSubstate.implement(this);
-		ScriptedStateFunctions.implement(this);
 		VisualizerFunctions.implement(this);
 		ShaderFunctions.implement(this);
 		DeprecatedFunctions.implement(this);
@@ -1642,13 +1641,18 @@ class FunkinLua {
 
 			var resultStr:String = Lua.tostring(lua, result);
 			if(resultStr != null && result != 0) {
-				debug.ScriptErrorHandler.report('Lua script error', '$scriptName: $resultStr', true);
+				trace(resultStr);
+				#if windows
+				lime.app.Application.current.window.alert(resultStr, 'Error on lua script!');
+				#else
+				luaTrace('$scriptName\n$resultStr', true, false, FlxColor.RED);
+				#end
 				lua = null;
 				return;
 			}
 			if(isString) scriptName = 'unknown';
 		} catch(e:Dynamic) {
-			debug.ScriptErrorHandler.report('Lua script error', '$scriptName: $e', true);
+			trace(e);
 			return;
 		}
 		trace('lua file loaded succesfully:' + scriptName);
@@ -1672,7 +1676,7 @@ class FunkinLua {
 
 			if (type != Lua.LUA_TFUNCTION) {
 				if (type > Lua.LUA_TNIL)
-					debug.ScriptErrorHandler.report('Lua error', '$scriptName ($func): attempt to call a ' + LuaUtils.typeToString(type) + ' value');
+					luaTrace("ERROR (" + func + "): attempt to call a " + LuaUtils.typeToString(type) + " value", false, false, FlxColor.RED);
 
 				Lua.pop(lua, 1);
 				return LuaUtils.Function_Continue;
@@ -1684,7 +1688,7 @@ class FunkinLua {
 			// Checks if it's not successful, then show a error.
 			if (status != Lua.LUA_OK) {
 				var error:String = getErrorMessage(status);
-				debug.ScriptErrorHandler.report('Lua error', '$scriptName ($func): ' + error);
+				luaTrace("ERROR (" + func + "): " + error, false, false, FlxColor.RED);
 				return LuaUtils.Function_Continue;
 			}
 
@@ -1697,7 +1701,7 @@ class FunkinLua {
 			return result;
 		}
 		catch (e:Dynamic) {
-			debug.ScriptErrorHandler.report('Lua error', '$scriptName ($func): $e');
+			trace(e);
 		}
 		return LuaUtils.Function_Continue;
 	}

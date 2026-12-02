@@ -159,8 +159,12 @@ class LuaUtils
 				}
 				catch(e:Dynamic)
 				{
-					//Reported once per distinct error by the handler, with the strip and F1 log.
-					debug.ScriptErrorHandler.report('Mod settings error', 'Mod name: ' + Mods.currentModDirectory + ' - ' + e, true);
+					var errorTitle = 'Mod name: ' + Mods.currentModDirectory;
+					var errorMsg = 'An error occurred: $e';
+					#if windows
+					lime.app.Application.current.window.alert(errorMsg, errorTitle);
+					#end
+					trace('$errorTitle - $errorMsg');
 				}
 			}
 		}
