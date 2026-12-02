@@ -94,6 +94,7 @@ class ABotSpeaker extends FlxSpriteGroup
 	// so we keep the analyzer's struct out of the type system.
 	var levels:Array<Dynamic>;
 	var levelMax:Int = 0;
+	var lastBopBeat:Int = -1;
 	// The audio source the current analyzer was built from. Flixel drops the channel on pause, seek and
 	// track changes and disposes its source with it, so an analyzer kept across that reads silence and
 	// the bars freeze. Tracking the source lets us rebuild against the live one instead.
@@ -101,6 +102,18 @@ class ABotSpeaker extends FlxSpriteGroup
 	override function update(elapsed:Float):Void
 	{
 		super.update(elapsed);
+
+		// V-Slice bops the speaker once per beat. Those calls used to live in the stages and were
+		// commented out when the spectrum bop landed, so the speaker stopped moving on quiet
+		// sections and never moved at all without funkin.vis. Driven from the conductor, every
+		// stage gets it back.
+		var beat:Int = Conductor.crochet > 0 ? Std.int(Math.max(Conductor.songPosition, 0) / Conductor.crochet) : -1;
+		if(beat != lastBopBeat)
+		{
+			lastBopBeat = beat;
+			if(beat >= 0) beatHit();
+		}
+
 		refreshAnalyzer();
 		if(analyzer == null) return;
 

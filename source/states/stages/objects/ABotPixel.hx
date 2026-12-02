@@ -104,6 +104,7 @@ class ABotPixel extends FlxSpriteGroup
 	// so we keep the analyzer's struct out of the type system.
 	var levels:Array<Dynamic>;
 	var levelMax:Int = 0;
+	var lastBopBeat:Int = -1;
 	// The audio source the current analyzer was built from. Flixel drops the channel on pause, seek and
 	// track changes and disposes its source with it, so an analyzer kept across that reads silence and
 	// the bars freeze. Tracking the source lets us rebuild against the live one instead.
@@ -111,6 +112,16 @@ class ABotPixel extends FlxSpriteGroup
 	override function update(elapsed:Float):Void
 	{
 		super.update(elapsed);
+
+		// Same as the HD speaker: the per-beat bop calls were commented out in the stages, so the
+		// pixel speaker now keeps its own beat clock instead of depending on the spectrum.
+		var beat:Int = Conductor.crochet > 0 ? Std.int(Math.max(Conductor.songPosition, 0) / Conductor.crochet) : -1;
+		if(beat != lastBopBeat)
+		{
+			lastBopBeat = beat;
+			if(beat >= 0) beatHit();
+		}
+
 		refreshAnalyzer();
 		if(analyzer == null) return;
 

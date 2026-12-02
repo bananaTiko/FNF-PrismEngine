@@ -146,7 +146,6 @@ class PhillyBlazin extends BaseStage
 
 	override function beatHit()
 	{
-		//if(curBeat % 2 == 0) abot.beatHit();
 	}
 	
 	override function startSong()
