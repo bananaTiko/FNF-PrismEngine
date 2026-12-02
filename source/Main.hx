@@ -36,6 +36,7 @@ import backend.ALSoftConfig; // Just to make sure DCE doesn't remove this, since
 import openfl.events.UncaughtErrorEvent;
 import haxe.CallStack;
 import haxe.io.Path;
+import states.CrashState;
 #end
 
 import backend.Highscore;
@@ -315,11 +316,27 @@ class Main extends Sprite
 		Sys.println(errMsg);
 		Sys.println("Crash dump saved in " + Path.normalize(crashPath));
 
-		Application.current.window.alert(errMsg, "Error!");
-		#if DISCORD_ALLOWED
-		DiscordClient.shutdown();
-		#end
-		Sys.exit(1);
+		// The native alert is a modal drawn over a frozen render loop: the trace cannot be read
+		// past one screenful and nothing can be copied out of it. Show it in-engine instead, and
+		// keep the alert only for the case where the game is too far gone to draw anything.
+		var showedInGame:Bool = false;
+		try {
+			if (FlxG.game != null && FlxG.cameras != null && FlxG.cameras.list.length > 0) {
+				if (FlxG.sound.music != null) FlxG.sound.music.stop();
+				FlxG.switchState(new CrashState(errMsg, Path.normalize(crashPath)));
+				showedInGame = true;
+			}
+		} catch (err:Dynamic) {
+			Sys.println("Could not open the crash screen: " + err);
+		}
+
+		if (!showedInGame) {
+			Application.current.window.alert(errMsg, "Error!");
+			#if DISCORD_ALLOWED
+			DiscordClient.shutdown();
+			#end
+			Sys.exit(1);
+		}
 	}
 	#end
 }
