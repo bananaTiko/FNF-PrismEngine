@@ -5,6 +5,12 @@ import haxe.Json;
 import backend.Song;
 import psychlua.ModchartSprite;
 
+import objects.GifSprite;
+import objects.GifBackdrop;
+import objects.visualizers.BarVisualizer;
+import objects.visualizers.PolygonSpectogram;
+import objects.visualizers.SpectogramSprite;
+
 typedef StageFile = {
 	var directory:String;
 	var defaultZoom:Float;
@@ -206,6 +212,92 @@ class StageData {
 
 					if (group != null) group.add(spr);
 					addedObjects.set(data.name, spr);
+
+				case 'gifSprite', 'gifBackdrop':
+					if(!ignoreFilters && !validateVisibility(data.filters)) continue;
+
+					if(data.image == null || Std.string(data.image).length < 1)
+					{
+						FlxG.log.error('[Stage .JSON file] "' + data.name + '" is a ' + data.type + ' without an image path');
+						continue;
+					}
+
+					var gif:FlxSprite;
+					if(data.type == 'gifSprite')
+						gif = new GifSprite(data.x, data.y, data.image);
+					else
+					{
+						// A backdrop scrolls by velocity, not by tweening, so scrollX/scrollY are how fast
+						// it drifts. Its scrollFactor still comes from `scroll`, like every other object.
+						var backdrop:GifBackdrop = new GifBackdrop(data.image);
+						if(data.scrollX != null) backdrop.velocity.x = data.scrollX;
+						if(data.scrollY != null) backdrop.velocity.y = data.scrollY;
+						gif = backdrop;
+					}
+
+					gif.ID = num;
+					if(data.scale != null && (data.scale[0] != 1.0 || data.scale[1] != 1.0))
+					{
+						gif.scale.set(data.scale[0], data.scale[1]);
+						gif.updateHitbox();
+					}
+					if(data.scroll != null) gif.scrollFactor.set(data.scroll[0], data.scroll[1]);
+					if(data.color != null) gif.color = CoolUtil.colorFromString(Std.string(data.color));
+
+					for (varName in ['alpha', 'angle', 'flipX', 'flipY'])
+					{
+						var dat:Dynamic = Reflect.getProperty(data, varName);
+						if(dat != null) Reflect.setProperty(gif, varName, dat);
+					}
+					if(!ClientPrefs.data.antialiasing) gif.antialiasing = false;
+
+					if (group != null) group.add(gif);
+					addedObjects.set(data.name, gif);
+
+				case 'visualizer':
+					if(!ignoreFilters && !validateVisibility(data.filters)) continue;
+
+					var style:String = data.style != null ? Std.string(data.style).toLowerCase() : 'bars';
+					var bands:Int = data.bands != null ? Std.int(data.bands) : (style == 'wave' ? 64 : (style == 'polygon' ? 48 : 16));
+					if(bands < 1) bands = 1;
+					var vizWidth:Float = data.width != null ? data.width : 400;
+					var vizHeight:Float = data.height != null ? data.height : 160;
+					var vizColor:FlxColor = data.color != null ? CoolUtil.colorFromString(Std.string(data.color)) : FlxColor.WHITE;
+
+					if(group == null)
+					{
+						// Visualizers are sprite groups, not sprites, so they cannot go into the returned
+						// map. The stage editor needs an entry for every object or it would drop this one
+						// from the JSON when it saves, so it gets an invisible box at the right size; the
+						// editor writes the original object back untouched.
+						var box:ModchartSprite = new ModchartSprite(data.x, data.y);
+						box.makeGraphic(1, 1, vizColor);
+						box.scale.set(Math.max(1, vizWidth), Math.max(1, vizHeight));
+						box.updateHitbox();
+						box.alpha = 0.35;
+						box.ID = num;
+						addedObjects.set(data.name, box);
+						continue;
+					}
+
+					var viz:FlxSpriteGroup;
+					switch(style)
+					{
+						case 'wave' | 'line' | 'waveform':
+							viz = new SpectogramSprite(data.x, data.y, bands, vizWidth, vizHeight,
+								data.thickness != null ? data.thickness : 2, vizColor);
+						case 'polygon' | 'mirror':
+							viz = new PolygonSpectogram(data.x, data.y, bands, vizWidth, vizHeight, vizColor);
+						default:
+							// Spread the requested width over the bands so the whole thing stays inside it.
+							var gap:Float = data.gap != null ? data.gap : 6;
+							var barWidth:Float = (vizWidth - gap * (bands - 1)) / bands;
+							viz = new BarVisualizer(data.x, data.y, bands, Math.max(1, barWidth), vizHeight, vizColor, gap);
+					}
+
+					if(data.scroll != null) viz.scrollFactor.set(data.scroll[0], data.scroll[1]);
+					if(data.alpha != null) viz.alpha = data.alpha;
+					group.add(viz);
 
 				default:
 					var err = '[Stage .JSON file] Unknown sprite type detected: ${data.type}';

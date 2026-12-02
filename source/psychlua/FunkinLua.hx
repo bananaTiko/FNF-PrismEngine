@@ -1065,8 +1065,11 @@ class FunkinLua {
 			}
 		});
 		Lua_helper.add_callback(lua, "addLuaSprite", function(tag:String, ?inFront:Bool = false) {
-			var mySprite:FlxSprite = MusicBeatState.getVariables().get(tag);
-			if(mySprite == null) return;
+			//A gif sprite is an FlxSprite and a visualizer is a sprite group, so both are FlxBasic;
+			//casting the stored value to FlxSprite would throw for the groups.
+			var stored:Dynamic = MusicBeatState.getVariables().get(tag);
+			if(stored == null || !Std.isOfType(stored, FlxBasic)) return;
+			var mySprite:FlxBasic = cast stored;
 
 			var instance = LuaUtils.getTargetInstance();
 			if(inFront)
@@ -1142,9 +1145,10 @@ class FunkinLua {
 		});
 
 		Lua_helper.add_callback(lua, "removeLuaSprite", function(tag:String, destroy:Bool = true, ?group:String = null) {
-			var obj:FlxSprite = LuaUtils.getObjectDirectly(tag);
-			if(obj == null || obj.destroy == null)
+			var found:Dynamic = LuaUtils.getObjectDirectly(tag);
+			if(found == null || !Std.isOfType(found, FlxBasic))
 				return;
+			var obj:FlxBasic = cast found;
 			
 			var groupObj:Dynamic = null;
 			if(group == null) groupObj = LuaUtils.getTargetInstance();
@@ -1159,8 +1163,10 @@ class FunkinLua {
 		});
 
 		Lua_helper.add_callback(lua, "luaSpriteExists", function(tag:String) {
-			var obj:FlxSprite = MusicBeatState.getVariables().get(tag);
-			return (obj != null && (Std.isOfType(obj, ModchartSprite) || Std.isOfType(obj, ModchartAnimateSprite)));
+			var obj:Dynamic = MusicBeatState.getVariables().get(tag);
+			//Gif sprites and the visualizer groups are Lua sprites too, not just the Modchart ones.
+			return (obj != null && (Std.isOfType(obj, ModchartSprite) || Std.isOfType(obj, ModchartAnimateSprite)
+				|| Std.isOfType(obj, objects.GifSprite) || Std.isOfType(obj, FlxSpriteGroup)));
 		});
 		Lua_helper.add_callback(lua, "luaTextExists", function(tag:String) {
 			var obj:FlxText = MusicBeatState.getVariables().get(tag);
@@ -1614,6 +1620,7 @@ class FunkinLua {
 		ExtraFunctions.implement(this);
 		CustomSubstate.implement(this);
 		ScriptedStateFunctions.implement(this);
+		VisualizerFunctions.implement(this);
 		ShaderFunctions.implement(this);
 		DeprecatedFunctions.implement(this);
 

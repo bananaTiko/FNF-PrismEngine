@@ -1918,6 +1918,10 @@ class StageEditorMetaSprite
 	public var firstAnimation:String;
 	public var animations:Array<AnimArray>;
 
+	// Original JSON for object types this editor does not model (visualizer, gifSprite,
+	// gifBackdrop). Without it, saving the stage would write only `{type: ...}` for them.
+	var raw:Dynamic = null;
+
 	public function new(data:Dynamic, spr:FlxSprite)
 	{
 		this.sprite = spr;
@@ -1938,11 +1942,34 @@ class StageEditorMetaSprite
 					this.animations = data.animations;
 					this.firstAnimation = data.firstAnimation;
 				}
+
+			default:
+				// Characters and the new stage-object types keep their own JSON: the editor can
+				// move them around, but it has no UI for their extra fields and must not lose them.
+				if(!StageData.reservedNames.contains(type))
+				{
+					raw = data;
+					if(data.name != null) name = data.name;
+					if(data.filters != null) filters = data.filters;
+					if(data.alpha != null) alpha = data.alpha;
+					if(data.angle != null) angle = data.angle;
+				}
 		}
 	}
 
 	public function formatToJson()
 	{
+		if(raw != null)
+		{
+			//Position is the one thing the editor can change for these types, so only it (plus
+			//alpha/angle when the object already had them) is written back. No field is invented.
+			raw.x = x;
+			raw.y = y;
+			if(raw.alpha != null) raw.alpha = alpha;
+			if(raw.angle != null) raw.angle = angle;
+			return raw;
+		}
+
 		var obj:Dynamic = {type: type};
 		switch(type)
 		{
