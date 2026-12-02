@@ -19,6 +19,7 @@ import states.TitleState;
 	public var noteSkin:String = 'Default';
 	public var splashSkin:String = 'Psych';
 	public var splashAlpha:Float = 0.6;
+	public var susSplashAlpha:Float = 1; // hold splashes, see objects/SustainSplash
 	public var lowQuality:Bool = false;
 	public var widescreen:Bool = false; // use the whole window instead of letterboxing it, desktop only
 	public var shaders:Bool = true;

@@ -23,6 +23,8 @@ typedef StageFile = {
 
 	@:optional var preload:Dynamic;
 	@:optional var objects:Array<Dynamic>;
+	/** Builds this stage from a script (scripts/stages/<name>.hx) instead of a stage class. */
+	@:optional var script:String;
 	@:optional var _editorMeta:Dynamic;
 }
 

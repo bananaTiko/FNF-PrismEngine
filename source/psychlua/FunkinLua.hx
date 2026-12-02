@@ -1613,6 +1613,7 @@ class FunkinLua {
 		TextFunctions.implement(this);
 		ExtraFunctions.implement(this);
 		CustomSubstate.implement(this);
+		ScriptedStateFunctions.implement(this);
 		ShaderFunctions.implement(this);
 		DeprecatedFunctions.implement(this);
 
@@ -1634,18 +1635,13 @@ class FunkinLua {
 
 			var resultStr:String = Lua.tostring(lua, result);
 			if(resultStr != null && result != 0) {
-				trace(resultStr);
-				#if windows
-				lime.app.Application.current.window.alert(resultStr, 'Error on lua script!');
-				#else
-				luaTrace('$scriptName\n$resultStr', true, false, FlxColor.RED);
-				#end
+				debug.ScriptErrorHandler.report('Lua script error', '$scriptName: $resultStr', true);
 				lua = null;
 				return;
 			}
 			if(isString) scriptName = 'unknown';
 		} catch(e:Dynamic) {
-			trace(e);
+			debug.ScriptErrorHandler.report('Lua script error', '$scriptName: $e', true);
 			return;
 		}
 		trace('lua file loaded succesfully:' + scriptName);
@@ -1669,7 +1665,7 @@ class FunkinLua {
 
 			if (type != Lua.LUA_TFUNCTION) {
 				if (type > Lua.LUA_TNIL)
-					luaTrace("ERROR (" + func + "): attempt to call a " + LuaUtils.typeToString(type) + " value", false, false, FlxColor.RED);
+					debug.ScriptErrorHandler.report('Lua error', '$scriptName ($func): attempt to call a ' + LuaUtils.typeToString(type) + ' value');
 
 				Lua.pop(lua, 1);
 				return LuaUtils.Function_Continue;
@@ -1681,7 +1677,7 @@ class FunkinLua {
 			// Checks if it's not successful, then show a error.
 			if (status != Lua.LUA_OK) {
 				var error:String = getErrorMessage(status);
-				luaTrace("ERROR (" + func + "): " + error, false, false, FlxColor.RED);
+				debug.ScriptErrorHandler.report('Lua error', '$scriptName ($func): ' + error);
 				return LuaUtils.Function_Continue;
 			}
 
@@ -1694,7 +1690,7 @@ class FunkinLua {
 			return result;
 		}
 		catch (e:Dynamic) {
-			trace(e);
+			debug.ScriptErrorHandler.report('Lua error', '$scriptName ($func): $e');
 		}
 		return LuaUtils.Function_Continue;
 	}
