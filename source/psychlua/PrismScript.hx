@@ -43,7 +43,7 @@ class PrismScript extends HScript
 			if(cached != null && cached.hash == hash) return cached.code;
 
 			var problem:String = PrismPreprocessor.validate(raw);
-			if(problem.length > 0) trace('prism: $file: $problem');
+			if(problem.length > 0) debug.ScriptErrorHandler.report('Prism script error', '$file: $problem');
 
 			for (warning in PrismPreprocessor.warnings(raw))
 				trace('prism: $file: $warning');
