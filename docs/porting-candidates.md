@@ -1,10 +1,16 @@
 # Porting candidates from other engines
 
-A survey of five FNF forks, done against this tree (`source/` at `fd828dd`), listing only things
-Prism does not already have. Paths are in the other engine's repo. Effort is for a port into
-`source/` here, not for building the feature from scratch.
+A survey of FNF forks, listing only things Prism does not already have. Paths are in the other
+engine's repo. Effort is for a port into `source/` here, not for building the feature from scratch.
+Sections 1-5 are the first pass (taken at `fd828dd`); sections 6-9 are a second pass over four more
+repos found since.
 
-Nothing in this file is implemented yet — it is a menu to pick from.
+Some of the first pass has landed since: the eight colourblind modes (Synapse), the v-slice
+health-icon thresholds (ALE-Psych), the visualizer and GIF stage objects (ALE-Psych) and a batch of
+Lua/HScript getters. The crash screen, script-error overlay, hold splashes, scripted stages and
+character motion JSON were ported and then deliberately removed, so they are on the menu again.
+
+Everything still here is unimplemented — it is a menu to pick from.
 
 ---
 
@@ -98,6 +104,89 @@ the vendored flixel/openfl/lime overrides.
 
 ---
 
+## 6. T-Bar Engine (`TBar09/FNF-tbarEngine`)
+
+0.7.3 fork that grew Codename features. 173 files under `source/`, so the small pieces below are
+cheap and the big two are not.
+
+| Feature | Where | Size | Effort |
+| --- | --- | --- | --- |
+| **Window scripting** — `setWindowProperty` (borderless, always on top, resizable…), `setWindowPosition`, `windowScreenCenter`, `setWindowTitle`, `windowAlert`, `windowTweenX/Y/Resize`. Nothing in our Lua API can touch the window today | `psychlua/ExtraFunctions.hx:305-391` | ~90 | low |
+| **`doTweenNumber`** — tweens a plain script number over time with an ease and completion callback; we can only tween object properties | `psychlua/ExtraFunctions.hx:269-296` | 28 | low |
+| **`parseJSON`** — JSON text to a Lua table in one call | `psychlua/ExtraFunctions.hx:297-321` | 25 | low |
+| **`hasField`** — field existence check on an object or map without reflection tricks | `psychlua/ReflectionFunctions.hx:261` | 25 | low |
+| **`browserLoad` / `getDataFromURL`** — open a URL in the browser, and fetch text synchronously | `psychlua/ExtraFunctions.hx:280-304`, `backend/util/CoolUtil.hx` | ~60 | low-medium |
+| **Crash handler that keeps the game** — a crash returns to the main menu instead of quitting, F2 writes the log, and the screen itself can be replaced by an HScript | `backend/debug/CrashHandlerState.hx` | 120 | low-medium |
+| **Note colour editor** — full-screen note/strum recolour menu on the RGB palette shader, with clipboard and file import/export | `options/NotesSubState.hx` | 886 | medium |
+| **3D support** — Away3D models plus a flixel3d layer, addable from HScript/`runHaxeCode` inside mods | `source/away3d/`, `source/flixel/flx3d/` | whole packages | high |
+
+Skip: the vendored `lime/`, `flxanimate/` and `hscript/` copies, their chart editor, and the
+hxvlc video work (we already have `hxvlc` wired through `VideoSprite`).
+
+---
+
+## 7. Psych Engine Mint (`inky03/PsychEngineMint`)
+
+1.0.4 fork, deliberately mod-compatible with upstream, so its files are close to ours in shape.
+
+| Feature | Where | Size | Effort |
+| --- | --- | --- | --- |
+| **Data-driven note types** — `custom_notetypes/<name>.txt` of `property:value` lines applied to a note (health, animation, hit behaviour), so a pack can add note types without code | `backend/NoteTypesConfig.hx` | 129 | low |
+| **Freeplay music player** — play/pause a song from freeplay with a scrub bar, time text and track art | `objects/MusicPlayer.hx` | 370 | low-medium |
+| **RGB palette + colour swap shaders** — indexed palette replacement with a `RGBShaderReference` handle, the basis of their note recolours | `shaders/RGBPalette.hx`, `shaders/ColorSwap.hx` | ~400 | medium |
+| **Wiggle effect** — cheap wobble distortion usable on any sprite | `shaders/WiggleEffect.hx` | 137 | low |
+| **Rain shader** — animated rain over a sprite, with speed/density uniforms | `shaders/RainShader.hx` | 510 | low |
+| **Global scripts** — one script class loaded before the mod's own scripts and kept resident | `scripting/GlobalScripts.hx` | 147 | low-medium |
+
+Skip: the `scripting/` rework (a `FunkinScript` abstraction over Lua and HScript), `backend/macro`,
+and their chart/stage editors.
+
+---
+
+## 8. Psych Continued (`MeguminBOT/FNF-PsychEngine`)
+
+Stock Psych modernised (Flixel 6, `hxscript`, `hxluajit`) and split into systems. Most of it does
+not fit our tree, but these pieces are self-contained and solve things we hardcode.
+
+| Feature | Where | Size | Effort |
+| --- | --- | --- | --- |
+| **Pluggable scoring** — Psych, Wife3, osu!mania and V-Slice accuracy behind one `ScoreSystem` interface, chosen in options; ours is Psych with fixed maths | `backend/scoring/` (9 files) | ~1400 | medium |
+| **Replays** — every hit plus its timestamp to a compact binary, played back 1:1 | `backend/replay/` (3 files) | 331 | medium |
+| **Profiles and score DB** — local player profiles, unlimited highscores and a skill rating | `backend/profiles/` (4 files) | 667 | medium |
+| **Perf overlay** — FPS, memory, peak, CPU/GPU/VRAM with configurable position, colour, font size and refresh rate (`hxhardware` optional) | `debug/FPSCounter.hx`, `debug/GPUMemory.hx` | ~500 | low |
+| **Song library** — threaded scan, search/sort/group/favourites and cached per-chart stats behind a small DB | `backend/freeplay/` (5 files) | ~1600 | medium-high |
+| **Note skin system** — Modern/Folder, Classic and Legacy skins behind an `INoteSkin` service, with a config format for both | `backend/noteskin/`, `backend/NoteSkinConfig.hx` | ~2400 | high |
+
+Skip: the MinaCalc/osu!mania difficulty ports, the `.osz` converter, ModSecurity, mobile, and the
+`EventRunner`/`CutsceneRunner` split of `PlayState` (a refactor, not a feature).
+
+---
+
+## 9. Plus Engine, maintained (`Psych-Plus-Team/FNF-PlusEngine`)
+
+The living successor to the LeninAsto fork in section 2 (1.3-prerelease, 455 files). The modchart
+engine there has grown to 112 files, so the only realistic targets are the small modules.
+
+| Feature | Where | Size | Effort |
+| --- | --- | --- | --- |
+| **Window tweens** — `winTweenX/Y/Size` and immediate `setWindowX/Y/Size`, behind `WINDOWS_FUNCTIONS_ALLOWED` | `psychlua/WindowsFunctions.hx`, `psychlua/backend/WindowTweens.hx` | 291 | low |
+| **Tagged video sprites** — `precacheLuaVideoSprite` plus a runtime that owns camera, volume, front/behind and auto-pauses on countdown, game over and pause | `psychlua/VideoFunctions.hx` | 573 | medium |
+| **ActorFrame** — NotITG-style actor tree exposed to Lua: frames that hold sprites with their own transforms, plus render-to-texture sources | `psychlua/backend/actorframe/`, `psychlua/ActorFrameFunctions.hx` | ~1230 | high |
+
+Skip: `states/plus/FreeplayStatePlus.hx` and the Material 3 UI kit (a whole visual language), the
+StepMania parser (we already import `.sm` through moonchart) and `cpp/vm/tracy`.
+
+---
+
+## Other repos worth a look
+
+Vetted but not surveyed yet: `Psych-Slice/P-Slice` (v-slice crossover — we already take stage and
+event code from it), `Equinoxtic/EquinoxEngine`, `AlsoGhostglowDev/FNF-TBarEngine-Fork` (the 0.6.3
+T-Bar), and upstream `ShadowMario/FNF-PsychEngine` 1.0.4 itself — a three-way diff against our base
+would catch anything the forks above took from it.
+
+---
+
 ## Suggested order
 
 1. `CrashState` and the script-error overlay (Synapse) — smallest, helps every bug report.
@@ -107,3 +196,15 @@ the vendored flixel/openfl/lime overrides.
 4. Debug tray and script hot reload (ALE-Psych) — modder quality of life.
 5. Results screen, then the PlusEngine modchart engine — the two big ones; both need a session
    (and art, for the results screen) of their own.
+
+### Second pass
+
+1. The Lua batch from T-Bar (`doTweenNumber`, `parseJSON`, `hasField`, the window functions) and the
+   window tweens from Plus Engine — all small, and together they close the biggest remaining gaps in
+   the script API.
+2. Data-driven note types (Mint) and the freeplay music player (Mint) — both are features, not
+   refactors, and neither touches `PlayState` much.
+3. Pluggable scoring systems and replays (Psych Continued) — the two that need playtesting to get
+   right, so budget a session each.
+4. Note skins (Psych Continued) and ActorFrame (Plus Engine) — the big ones; only worth it if you
+   want that specific capability.
