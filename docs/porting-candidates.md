@@ -117,7 +117,7 @@ cheap and the big two are not.
 | **`hasField`** — field existence check on an object or map without reflection tricks | `psychlua/ReflectionFunctions.hx:261` | 25 | low |
 | **`browserLoad` / `getDataFromURL`** — open a URL in the browser, and fetch text synchronously | `psychlua/ExtraFunctions.hx:280-304`, `backend/util/CoolUtil.hx` | ~60 | low-medium |
 | **Crash handler that keeps the game** — a crash returns to the main menu instead of quitting, F2 writes the log, and the screen itself can be replaced by an HScript | `backend/debug/CrashHandlerState.hx` | 120 | low-medium |
-| **Note colour editor** — full-screen note/strum recolour menu on the RGB palette shader, with clipboard and file import/export | `options/NotesSubState.hx` | 886 | medium |
+| **Note design import/export** — saves and loads the note colours to a `.json` through a `FileReference` dialog; our `NotesColorSubState` has the palette and clipboard but no file I/O | `options/NotesSubState.hx:740-800` | ~60 | low |
 | **3D support** — Away3D models plus a flixel3d layer, addable from HScript/`runHaxeCode` inside mods | `source/away3d/`, `source/flixel/flx3d/` | whole packages | high |
 
 Skip: the vendored `lime/`, `flxanimate/` and `hscript/` copies, their chart editor, and the
@@ -127,19 +127,19 @@ hxvlc video work (we already have `hxvlc` wired through `VideoSprite`).
 
 ## 7. Psych Engine Mint (`inky03/PsychEngineMint`)
 
-1.0.4 fork, deliberately mod-compatible with upstream, so its files are close to ours in shape.
+1.0.4 fork, deliberately mod-compatible with upstream. Most of what it advertises is already in
+this tree, which is why an earlier draft of this section was wrong: `backend/NoteTypesConfig.hx`,
+`objects/MusicPlayer.hx` (freeplay play/pause, scrub, pitch, progress bar), `shaders/RGBPalette.hx`,
+`ColorSwap.hx`, `WiggleEffect.hx` and `RainShader.hx` are all here, and freeplay already has search,
+sort modes and favourites.
 
 | Feature | Where | Size | Effort |
 | --- | --- | --- | --- |
-| **Data-driven note types** — `custom_notetypes/<name>.txt` of `property:value` lines applied to a note (health, animation, hit behaviour), so a pack can add note types without code | `backend/NoteTypesConfig.hx` | 129 | low |
-| **Freeplay music player** — play/pause a song from freeplay with a scrub bar, time text and track art | `objects/MusicPlayer.hx` | 370 | low-medium |
-| **RGB palette + colour swap shaders** — indexed palette replacement with a `RGBShaderReference` handle, the basis of their note recolours | `shaders/RGBPalette.hx`, `shaders/ColorSwap.hx` | ~400 | medium |
-| **Wiggle effect** — cheap wobble distortion usable on any sprite | `shaders/WiggleEffect.hx` | 137 | low |
-| **Rain shader** — animated rain over a sprite, with speed/density uniforms | `shaders/RainShader.hx` | 510 | low |
-| **Global scripts** — one script class loaded before the mod's own scripts and kept resident | `scripting/GlobalScripts.hx` | 147 | low-medium |
+| **Global scripts** — one resident script class a pack can load before its own scripts, instead of a script per file | `scripting/GlobalScripts.hx` | 147 | low-medium |
 
-Skip: the `scripting/` rework (a `FunkinScript` abstraction over Lua and HScript), `backend/macro`,
-and their chart/stage editors.
+Nothing else here is worth taking: the rest of its class list is its own scripting framework
+(`FunkinModule`, `FunkinHscript`, `FunkinGlobalHscript`…) and chart-editor internals
+(`EventNoteGui`, `EditorSustain`).
 
 ---
 
@@ -153,8 +153,8 @@ not fit our tree, but these pieces are self-contained and solve things we hardco
 | **Pluggable scoring** — Psych, Wife3, osu!mania and V-Slice accuracy behind one `ScoreSystem` interface, chosen in options; ours is Psych with fixed maths | `backend/scoring/` (9 files) | ~1400 | medium |
 | **Replays** — every hit plus its timestamp to a compact binary, played back 1:1 | `backend/replay/` (3 files) | 331 | medium |
 | **Profiles and score DB** — local player profiles, unlimited highscores and a skill rating | `backend/profiles/` (4 files) | 667 | medium |
-| **Perf overlay** — FPS, memory, peak, CPU/GPU/VRAM with configurable position, colour, font size and refresh rate (`hxhardware` optional) | `debug/FPSCounter.hx`, `debug/GPUMemory.hx` | ~500 | low |
-| **Song library** — threaded scan, search/sort/group/favourites and cached per-chart stats behind a small DB | `backend/freeplay/` (5 files) | ~1600 | medium-high |
+| **Configurable perf overlay** — ours is a 74-line FPS + memory text; theirs adds peak memory, CPU/GPU/VRAM (optional `hxhardware`) plus position, colour, font size and refresh rate settings | `debug/FPSCounter.hx`, `debug/GPUMemory.hx` | ~500 | low |
+| **Background song scan + cached stats** — our freeplay already searches, sorts and favourites, but reads charts on the spot; theirs scans into a small DB with cached per-chart stats so the list does not stall | `backend/freeplay/` (5 files) | ~1600 | medium |
 | **Note skin system** — Modern/Folder, Classic and Legacy skins behind an `INoteSkin` service, with a config format for both | `backend/noteskin/`, `backend/NoteSkinConfig.hx` | ~2400 | high |
 
 Skip: the MinaCalc/osu!mania difficulty ports, the `.osz` converter, ModSecurity, mobile, and the
@@ -202,8 +202,8 @@ would catch anything the forks above took from it.
 1. The Lua batch from T-Bar (`doTweenNumber`, `parseJSON`, `hasField`, the window functions) and the
    window tweens from Plus Engine — all small, and together they close the biggest remaining gaps in
    the script API.
-2. Data-driven note types (Mint) and the freeplay music player (Mint) — both are features, not
-   refactors, and neither touches `PlayState` much.
+2. The T-Bar crash handler that returns to the menu, then global scripts (Mint) — the note-design
+   export is small but narrow, and 3D is its own project.
 3. Pluggable scoring systems and replays (Psych Continued) — the two that need playtesting to get
    right, so budget a session each.
 4. Note skins (Psych Continued) and ActorFrame (Plus Engine) — the big ones; only worth it if you
