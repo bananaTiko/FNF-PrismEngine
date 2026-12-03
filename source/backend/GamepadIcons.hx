@@ -22,17 +22,28 @@ class GamepadIcons
 	static var LABELS:Map<String, String> = [
 		'A' => 'a', 'B' => 'b', 'X' => 'x', 'Y' => 'y',
 		'O' => 'b', '[' => 'x', ']' => 'y', // PlayStation face buttons
-		'L1' => 'left_shoulder', 'LB' => 'left_shoulder', 'L' => 'left_shoulder',
-		'R1' => 'right_shoulder', 'RB' => 'right_shoulder', 'R' => 'right_shoulder',
-		'L2' => 'left_trigger', 'LT' => 'left_trigger', 'ZL' => 'left_trigger',
-		'R2' => 'right_trigger', 'RT' => 'right_trigger', 'ZR' => 'right_trigger',
-		'L3' => 'left_stick_click', 'LS' => 'left_stick_click',
-		'R3' => 'right_stick_click', 'RS' => 'right_stick_click',
+
+		// Pads flixel can't name fall back to these generic labels, so they get the default
+		// (Xbox-shaped) symbols rather than plain text.
+		'Action Down' => 'a', 'Action Right' => 'b', 'Action Left' => 'x', 'Action Up' => 'y',
+
+		'L1' => 'left_shoulder', 'LB' => 'left_shoulder', 'L' => 'left_shoulder', 'L. Bumper' => 'left_shoulder',
+		'R1' => 'right_shoulder', 'RB' => 'right_shoulder', 'R' => 'right_shoulder', 'R. Bumper' => 'right_shoulder',
+		'L2' => 'left_trigger', 'LT' => 'left_trigger', 'ZL' => 'left_trigger', 'L. Trigger' => 'left_trigger',
+		'R2' => 'right_trigger', 'RT' => 'right_trigger', 'ZR' => 'right_trigger', 'R. Trigger' => 'right_trigger',
+		'L3' => 'left_stick_click', 'LS' => 'left_stick_click', 'Analog Click' => 'left_stick_click',
+		'R3' => 'right_stick_click', 'RS' => 'right_stick_click', 'C. Click' => 'right_stick_click',
 		'Start' => 'start', 'Options' => 'start', '+' => 'start',
 		'Back' => 'back', 'Share' => 'back', 'Select' => 'back', '-' => 'back',
 		'Guide' => 'guide',
 		'D. Up' => 'dpad_up', 'D. Down' => 'dpad_down',
-		'D. Left' => 'dpad_left', 'D. Right' => 'dpad_right'
+		'D. Left' => 'dpad_left', 'D. Right' => 'dpad_right',
+
+		// Analog stick directions, which InputFormatter spells without the dpad's "D."
+		'Up' => 'left_stick_digital_up', 'Down' => 'left_stick_digital_down',
+		'Left' => 'left_stick_digital_left', 'Right' => 'left_stick_digital_right',
+		'C. Up' => 'right_stick_digital_up', 'C. Down' => 'right_stick_digital_down',
+		'C. Left' => 'right_stick_digital_left', 'C. Right' => 'right_stick_digital_right'
 	];
 
 	public static function currentModel():FlxGamepadModel
@@ -109,7 +120,14 @@ class GamepadIcons
 			if(names.indexOf(frame) < 0) return false;
 		}
 
-		icon.animation.addByPrefix('icon', frame, 24, false);
+		// An exact frame, not addByPrefix: "a" is also the prefix of "a_nin" and "a_ps", so a
+		// prefix animation plays all three and settles on the wrong pad's symbol.
+		var indices:Array<Int> = [];
+		for (i in 0...names.length)
+			if(names[i] == frame) indices.push(i);
+		if(indices.length < 1) return false;
+
+		icon.animation.add('icon', indices, 24, false);
 		icon.animation.play('icon');
 		icon.antialiasing = ClientPrefs.data.antialiasing;
 		icon.updateHitbox();
