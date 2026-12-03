@@ -55,16 +55,25 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 		addOption(option);
 
 		#if !html5 //Apparently other framerates isn't correctly supported on Browser? Probably it has some V-Sync shit enabled by default, idk
+		var option:Option = new Option('Framerate Mode',
+			'VSync runs the game at your monitor\'s refresh rate,\nUnlimited removes the cap entirely and\nLimited uses the Framerate setting below.',
+			'framerateMode',
+			STRING,
+			['VSync', 'Limited', 'Unlimited']);
+		option.onChange = onChangeFramerate;
+		addOption(option);
+
 		var option:Option = new Option('Framerate',
-			"Pretty self explanatory, isn't it?",
+			"Pretty self explanatory, isn't it?\nOnly used when Framerate Mode is set to Limited.",
 			'framerate',
 			INT);
 		addOption(option);
 
-		final refreshRate:Int = FlxG.stage.application.window.displayMode.refreshRate;
-		option.minValue = 60;
-		option.maxValue = 240;
-		option.defaultValue = Std.int(FlxMath.bound(refreshRate, option.minValue, option.maxValue));
+		option.minValue = backend.Framerate.MIN;
+		option.maxValue = backend.Framerate.MAX;
+		option.changeValue = 1;
+		option.scrollSpeed = 120; // holding left/right sweeps the whole range in a few seconds
+		option.defaultValue = Std.int(FlxMath.bound(backend.Framerate.refreshRate(), option.minValue, option.maxValue));
 		option.displayFormat = '%v FPS';
 		option.onChange = onChangeFramerate;
 		#end
@@ -91,16 +100,7 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 
 	function onChangeFramerate()
 	{
-		if(ClientPrefs.data.framerate > FlxG.drawFramerate)
-		{
-			FlxG.updateFramerate = ClientPrefs.data.framerate;
-			FlxG.drawFramerate = ClientPrefs.data.framerate;
-		}
-		else
-		{
-			FlxG.drawFramerate = ClientPrefs.data.framerate;
-			FlxG.updateFramerate = ClientPrefs.data.framerate;
-		}
+		backend.Framerate.apply();
 	}
 
 	override function changeSelection(change:Int = 0)

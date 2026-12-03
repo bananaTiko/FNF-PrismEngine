@@ -24,6 +24,7 @@ import states.TitleState;
 	public var shaders:Bool = true;
 	public var cacheOnGPU:Bool = #if !switch false #else true #end; // GPU Caching made by Raltyro
 	public var framerate:Int = 60;
+	public var framerateMode:String = 'Limited'; // 'VSync', 'Limited' or 'Unlimited', see backend/Framerate
 	public var camZooms:Bool = true;
 	public var screenShake:Bool = true;
 	public var hideHud:Bool = false;
@@ -205,21 +206,11 @@ class ClientPrefs {
 		FlxG.autoPause = ClientPrefs.data.autoPause;
 
 		if(FlxG.save.data.framerate == null) {
-			final refreshRate:Int = FlxG.stage.application.window.displayMode.refreshRate;
-			data.framerate = Std.int(FlxMath.bound(refreshRate, 60, 240));
+			data.framerate = Std.int(FlxMath.bound(Framerate.refreshRate(), Framerate.MIN, Framerate.MAX));
 		}
 		#end
 
-		if(data.framerate > FlxG.drawFramerate)
-		{
-			FlxG.updateFramerate = data.framerate;
-			FlxG.drawFramerate = data.framerate;
-		}
-		else
-		{
-			FlxG.drawFramerate = data.framerate;
-			FlxG.updateFramerate = data.framerate;
-		}
+		Framerate.apply();
 
 		if(FlxG.save.data.gameplaySettings != null)
 		{
