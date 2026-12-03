@@ -1618,6 +1618,7 @@ class FunkinLua {
 		ReflectionFunctions.implement(this);
 		TextFunctions.implement(this);
 		ExtraFunctions.implement(this);
+		GameFunctions.implement(this);
 		CustomSubstate.implement(this);
 		VisualizerFunctions.implement(this);
 		ShaderFunctions.implement(this);

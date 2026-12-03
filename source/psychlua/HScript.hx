@@ -226,6 +226,9 @@ class HScript extends Iris
 			return LuaUtils.getModSetting(saveTag, modName);
 		});
 
+		// Score, camera and object queries, shared with the Lua backend
+		GameFunctions.expose(this);
+
 		// Script messaging, shared with the Lua backend
 		set('dispatchEvent', function(name:String, ?data:Dynamic) {
 			if(PlayState.instance != null) PlayState.instance.dispatchScriptEvent(name, data, [origin]);
