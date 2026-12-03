@@ -359,8 +359,10 @@ class PlayState extends MusicBeatState
 
 		// var gameCam:FlxCamera = FlxG.camera;
 		camGame = initPsychCamera();
-		camHUD = new FlxCamera();
-		camOther = new FlxCamera();
+		// PsychCamera, not FlxCamera: it is the one that keeps the colourblind filter on the
+		// camera, so the strums, notes and the rest of the HUD get filtered with the stage.
+		camHUD = new backend.PsychCamera();
+		camOther = new backend.PsychCamera();
 		camHUD.bgColor.alpha = 0;
 		camOther.bgColor.alpha = 0;
 

@@ -97,6 +97,7 @@ import states.TitleState;
 	public var transition:String = 'Fade'; // state change transition, see backend/Transitions
 	public var language:String = 'en-US';
 	public var colorblind:String = 'Off'; // daltonize filter, see shaders/ColorblindShader
+	public var colorblindStrength:Float = 1; // how much of the filter to mix in, 0-1
 	public var favorites:Array<String> = [];
 	public var freeplaySort:String = 'Name';
 }

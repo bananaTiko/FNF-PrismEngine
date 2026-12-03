@@ -75,6 +75,17 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 			shaders.ColorblindShader.MODES);
 		addOption(option);
 
+		var option:Option = new Option('Colorblind Strength:',
+			'How much of the filter above to apply.\n100% is the full filter, lower keeps more of the original colours.',
+			'colorblindStrength',
+			PERCENT);
+		option.scrollSpeed = 0.5;
+		option.minValue = 0.0;
+		option.maxValue = 1;
+		option.changeValue = 0.05;
+		option.decimals = 2;
+		addOption(option);
+
 		var option:Option = new Option('Note Splash Opacity',
 			'How much transparent should the Note Splashes be.',
 			'splashAlpha',

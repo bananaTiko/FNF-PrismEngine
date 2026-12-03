@@ -72,6 +72,7 @@ class PsychCamera extends FlxCamera
 	var appliedFiltersLength:Int = -1;
 	var appliedFiltersEnabled:Bool = false;
 	var appliedColorblind:String = null;
+	var appliedColorblindStrength:Float = -1;
 	var filtersApplied:Bool = false;
 
 	/**
@@ -83,9 +84,11 @@ class PsychCamera extends FlxCamera
 		var base:Array<openfl.filters.BitmapFilter> = (filtersEnabled ? filters : null);
 		var baseLength:Int = (base == null) ? -1 : base.length;
 		var colorblindMode:String = ClientPrefs.data.colorblind;
+		var colorblindStrength:Float = ClientPrefs.data.colorblindStrength;
 
 		if (filtersApplied && base == appliedFilters && baseLength == appliedFiltersLength
-			&& filtersEnabled == appliedFiltersEnabled && colorblindMode == appliedColorblind)
+			&& filtersEnabled == appliedFiltersEnabled && colorblindMode == appliedColorblind
+			&& colorblindStrength == appliedColorblindStrength)
 			return;
 
 		filtersApplied = true;
@@ -93,8 +96,9 @@ class PsychCamera extends FlxCamera
 		appliedFiltersLength = baseLength;
 		appliedFiltersEnabled = filtersEnabled;
 		appliedColorblind = colorblindMode;
+		appliedColorblindStrength = colorblindStrength;
 
-		var colorblind:openfl.filters.BitmapFilter = shaders.ColorblindShader.filterFor(colorblindMode);
+		var colorblind:openfl.filters.BitmapFilter = shaders.ColorblindShader.filterFor(colorblindMode, colorblindStrength);
 
 		if (colorblind != null)
 		{

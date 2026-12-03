@@ -78,8 +78,11 @@ class ColorblindShader extends FlxShader
 	/** One shared filter per mode, so cameras can hold on to the same instance. */
 	static var cache:Map<String, ShaderFilter> = [];
 
-	/** The filter for `mode`, or null when the filter is off. */
-	public static function filterFor(mode:String):ShaderFilter
+	/**
+	 * The filter for `mode`, or null when the filter is off. `strength` is 0-1: how much of the
+	 * shifted colour to mix in, so a full matrix can be dialled back instead of only on or off.
+	 */
+	public static function filterFor(mode:String, strength:Float = 1):ShaderFilter
 	{
 		if (mode == null || mode == OFF || !MATRICES.exists(mode)) return null;
 
@@ -89,10 +92,24 @@ class ColorblindShader extends FlxShader
 			shader.mode = mode;
 			cache.set(mode, new ShaderFilter(shader));
 		}
-		return cache.get(mode);
+
+		var filter:ShaderFilter = cache.get(mode);
+		// Every camera renders through this one shader, so the strength lives on it.
+		cast(filter.shader, ColorblindShader).strength = strength;
+		return filter;
 	}
 
 	public var mode(default, set):String;
+
+	/** 0 keeps the original colours, 1 applies the matrix at full force. */
+	public var strength(default, set):Float = 1;
+
+	function set_strength(value:Float):Float
+	{
+		strength = FlxMath.bound(value, 0, 1);
+		colorStrength.value = [strength];
+		return strength;
+	}
 
 	function set_mode(value:String):String
 	{
@@ -115,6 +132,7 @@ class ColorblindShader extends FlxShader
 		#pragma header
 
 		uniform mat3 colorMatrix;
+		uniform float colorStrength;
 
 		void main()
 		{
@@ -124,12 +142,13 @@ class ColorblindShader extends FlxShader
 			vec3 rgb = col.a > 0.0 ? col.rgb / col.a : col.rgb;
 			vec3 shifted = colorMatrix * rgb;
 
-			gl_FragColor = vec4(shifted * col.a, col.a);
+			gl_FragColor = vec4(mix(rgb, shifted, colorStrength) * col.a, col.a);
 		}
 	')
 	public function new()
 	{
 		super();
 		mode = OFF;
+		strength = 1;
 	}
 }
