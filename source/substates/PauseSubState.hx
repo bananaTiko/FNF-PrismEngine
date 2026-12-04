@@ -51,7 +51,7 @@ class PauseSubState extends MusicBeatSubstate
 
 		// A video cutscene can be dropped from here instead of holding accept through it.
 		if(PlayState.instance.hasSkippableCutscene())
-			menuItemsOG.insert(1, 'Skip Cutscene');
+			menuItemsOG.insert(1, 'Skip cutscene');
 
 		menuItems = menuItemsOG;
 
@@ -343,7 +343,7 @@ class PauseSubState extends MusicBeatSubstate
 			{
 				case "Resume":
 					close();
-				case 'Skip Cutscene':
+				case 'Skip cutscene':
 					skippingCutscene = true;
 					close();
 					PlayState.instance.skipCutscene();
@@ -457,7 +457,7 @@ class PauseSubState extends MusicBeatSubstate
 
 	/**
 	 * A cutscene that was paused with the menu picks up on the frame it stopped at,
-	 * unless the player picked "Skip Cutscene" instead.
+	 * unless the player picked "Skip cutscene" instead.
 	 */
 	override function close():Void
 	{
