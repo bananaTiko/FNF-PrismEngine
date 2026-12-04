@@ -299,6 +299,16 @@ class SSerafim extends BaseStage
 			hideMouthArt(char);
 		}
 
+		// placeBand() places each member by measuring the pose it is currently drawing, so
+		// everybody needs a pose first. Chaewon and Eunchae are only ever animated by their
+		// show events, so they had no pose at all here, failed the measurement and stayed at
+		// their constructor position, far off the diner floor.
+		for (char in band)
+		{
+			if (char == null || char.getAnimationName() != null) continue;
+			if (char.hasAnimation('idle')) char.playAnim('idle', true);
+		}
+
 		placeBand();
 		yunjin.playAnim('doorclosed', true);
 
@@ -805,6 +815,9 @@ class SSerafim extends BaseStage
 					chaewon.visible = vis[2];
 					eunchae.visible = vis[3];
 					boyfriend.visible = vis[4];
+					// Members that only got their first pose after this event can finally be
+					// measured; re-placing is cheap and keeps everyone's feet on the floor.
+					placeBand();
 				}
 
 			case 'sserafimSing':

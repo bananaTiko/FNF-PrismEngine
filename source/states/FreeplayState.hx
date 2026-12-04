@@ -68,6 +68,18 @@ class FreeplayState extends MusicBeatState
 	var allSongs:Array<SongMetadata> = [];
 	var searchBox:PsychUIInputText;
 	var searchBG:FlxSprite;
+	var searchBorder:FlxSprite;
+	var searchIcon:FlxText;
+	var searchPlaceholder:FlxText;
+	var searchWasTyping:Bool = false;
+	var searchFocusedShown:Bool = false;
+	//Row offsets cached when the list is built, so the per-frame walk never reads
+	//distancePerItem per row.
+	var rowXStep:Array<Float> = [];
+	var rowYStep:Array<Float> = [];
+	//What the score line currently shows, so it is only rebuilt when it moves.
+	var drawnScore:Int = -1;
+	var drawnRating:Float = -1;
 	var sortText:FlxText;
 	var favText:FlxText;
 	var noResultsText:FlxText;
@@ -390,25 +402,55 @@ class FreeplayState extends MusicBeatState
 		player = new MusicPlayer(this);
 		add(player);
 
-		searchBG = new FlxSprite(10, 8).makeGraphic(320, 38, FlxColor.BLACK);
-		searchBG.alpha = 0.6;
+		//Search bar: Silence-Engine's freeplay runs it across the top as a framed panel with a
+		//'>' prompt, so the song list keeps the whole width. The editing itself stays with
+		//PsychUIInputText, which already handles accents, paste and the blinking caret.
+		var barW:Int = Std.int(Math.min(FlxG.width * 0.42, 460));
+		var barH:Int = 38;
+		var barX:Float = (FlxG.width - barW) / 2;
+		var barY:Float = 48;
+
+		searchBorder = new FlxSprite(barX - 2, barY - 2).makeGraphic(barW + 4, barH + 4, FlxColor.WHITE);
+		searchBorder.alpha = 0.35;
+		searchBorder.scrollFactor.set();
+		add(searchBorder);
+
+		searchBG = new FlxSprite(barX, barY).makeGraphic(barW, barH, FlxColor.BLACK);
+		searchBG.alpha = 0.7;
+		searchBG.scrollFactor.set();
 		add(searchBG);
 
-		searchBox = new PsychUIInputText(14, 12, 312, '', 24);
-		//The input fills its field with opaque white/black sprites; keep both dark so the
-		//search box sits in the black panel above instead of flashing a white slab.
-		searchBox.bg.color = FlxColor.BLACK;
-		searchBox.behindText.color = FlxColor.BLACK;
+		searchIcon = new FlxText(barX + 12, barY + 8, 24, '>', 22);
+		searchIcon.setFormat(Paths.font('vcr.ttf'), 22, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		searchIcon.scrollFactor.set();
+		add(searchIcon);
+
+		searchBox = new PsychUIInputText(barX + 40, barY + 9, barW - 52, '', 18);
+		//The panel behind the field is ours now, so blank the input's own sprites: the old
+		//black field on a black panel hid whatever was typed.
+		searchBox.bg.alpha = 0;
+		searchBox.behindText.alpha = 0;
+		searchBox.textObj.setFormat(Paths.font('vcr.ttf'), 18, FlxColor.WHITE, LEFT);
+		searchBox.caret.color = FlxColor.WHITE;
 		searchBox.maxLength = 40;
 		searchBox.onChange = function(old:String, newText:String) onSearchChange(newText);
+		searchBox.scrollFactor.set();
 		add(searchBox);
 
-		sortText = new FlxText(12, 50, 0, '', 16);
+		searchPlaceholder = new FlxText(barX + 40, barY + 11, barW - 52, Language.getPhrase('freeplay_search_hint', 'Search songs...'), 18);
+		searchPlaceholder.setFormat(Paths.font('vcr.ttf'), 18, FlxColor.WHITE, LEFT);
+		searchPlaceholder.alpha = 0.45;
+		searchPlaceholder.scrollFactor.set();
+		add(searchPlaceholder);
+
+		updateSearchBar();
+
+		sortText = new FlxText(12, 98, 0, '', 16);
 		sortText.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		sortText.scrollFactor.set();
 		add(sortText);
 
-		favText = new FlxText(12, 70, 0, '', 16);
+		favText = new FlxText(12, 116, 0, '', 16);
 		favText.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		favText.scrollFactor.set();
 		add(favText);
@@ -456,6 +498,8 @@ class FreeplayState extends MusicBeatState
 
 		var song:SongMetadata = new SongMetadata(songName, weekNum, songCharacter, color);
 		song.category = getSongCategory(songName, weekNum, songCharacter);
+		song.categoryRank = categoryRank(song.category);
+		song.orderIndex = songOrderIndex(songName);
 		allSongs.push(song);
 	}
 
@@ -506,6 +550,11 @@ class FreeplayState extends MusicBeatState
 			return;
 
 		var typing:Bool = (searchBox != null && PsychUIInputText.focusOn == searchBox);
+		//PsychUIInputText drops focus on Esc itself, so by the time this runs the box can
+		//already be unfocused. Remember that it was, so the same press clears the query
+		//instead of falling through to BACK and leaving freeplay.
+		var leftSearch:Bool = (searchWasTyping && !typing);
+		searchWasTyping = typing;
 
 		if (FlxG.sound.music != null && FlxG.sound.music.volume < 0.7)
 			FlxG.sound.music.volume += 0.5 * elapsed;
@@ -518,21 +567,29 @@ class FreeplayState extends MusicBeatState
 		if (Math.abs(lerpRating - intendedRating) <= 0.01)
 			lerpRating = intendedRating;
 
-		var ratingSplit:Array<String> = Std.string(CoolUtil.floorDecimal(lerpRating * 100, 2)).split('.');
-		if(ratingSplit.length < 2) //No decimals, add an empty space
-			ratingSplit.push('');
-		
-		while(ratingSplit[1].length < 2) //Less than 2 decimals in it, add decimals then
-			ratingSplit[1] += '0';
-
 		var shiftMult:Int = 1;
 		if(FlxG.keys.pressed.SHIFT) shiftMult = 3;
 
+		//Click anywhere on the bar, or press /, to type in it. Silence-Engine's list takes any
+		//letter at any time; ours cannot, because F, R, Q, E and TAB are already the
+		//favourites, random, mix and sort keys.
+		if (!typing && !leftSearch && !player.playingMusic)
+		{
+			if (FlxG.keys.justPressed.SLASH || (FlxG.mouse.justPressed && searchBG != null && FlxG.mouse.overlaps(searchBG)))
+				PsychUIInputText.focusOn = searchBox;
+		}
+		if (leftSearch && FlxG.keys.justPressed.ESCAPE && searchBox.text != null && searchBox.text.length > 0)
+		{
+			//Esc clears the query, as it does in Silence-Engine, instead of leaving the list
+			//filtered with nothing on screen explaining why.
+			searchBox.text = '';
+		}
+		updateSearchBar();
+
 		if (!player.playingMusic)
 		{
-			scoreText.text = Language.getPhrase('personal_best', 'PERSONAL BEST: {1} ({2}%)', [lerpScore, ratingSplit.join('.')]);
-			positionHighscore();
-			
+			updateScoreLine();
+
 			if(songs.length > 1 && !typing)
 			{
 				if(FlxG.keys.justPressed.HOME)
@@ -587,7 +644,7 @@ class FreeplayState extends MusicBeatState
 			}
 		}
 
-		if (controls.BACK && !typing)
+		if (controls.BACK && !typing && !leftSearch)
 		{
 			if (player.playingMusic)
 			{
@@ -950,28 +1007,47 @@ class FreeplayState extends MusicBeatState
 
 	var _drawDistance:Int = 4;
 	var _lastVisibles:Array<Int> = [];
+	var _lastVisibleCount:Int = 0;
 	public function updateTexts(elapsed:Float = 0.0)
 	{
-		lerpSelected = FlxMath.lerp(curSelected, lerpSelected, Math.exp(-elapsed * 9.6));
-		for (i in _lastVisibles)
-		{
-			grpSongs.members[i].visible = grpSongs.members[i].active = false;
-			iconArray[i].visible = iconArray[i].active = false;
-		}
-		_lastVisibles = [];
+		var members:Array<Alphabet> = grpSongs.members;
+		var icons:Array<HealthIcon> = iconArray;
 
-		var min:Int = Math.round(MathUtils.clamp(lerpSelected - _drawDistance, 0, songs.length));
-		var max:Int = Math.round(MathUtils.clamp(lerpSelected + _drawDistance, 0, songs.length));
+		lerpSelected = FlxMath.lerp(curSelected, lerpSelected, Math.exp(-elapsed * 9.6));
+		var ls:Float = lerpSelected;
+
+		//Hide the rows the last frame showed, then walk only the ones around the selection.
+		//The hide list and the per-row offsets are reused instead of rebuilt every frame.
+		for (i in 0..._lastVisibleCount)
+		{
+			var was:Int = _lastVisibles[i];
+			var wasRow:Alphabet = members[was];
+			if (wasRow != null) wasRow.visible = wasRow.active = false;
+			var wasIcon:HealthIcon = icons[was];
+			if (wasIcon != null) wasIcon.visible = wasIcon.active = false;
+		}
+		_lastVisibleCount = 0;
+
+		var min:Int = Math.round(MathUtils.clamp(ls - _drawDistance, 0, songs.length));
+		var max:Int = Math.round(MathUtils.clamp(ls + _drawDistance, 0, songs.length));
 		for (i in min...max)
 		{
-			var item:Alphabet = grpSongs.members[i];
-			item.visible = item.active = true;
-			item.x = ((item.targetY - lerpSelected) * item.distancePerItem.x) + item.startPosition.x;
-			item.y = ((item.targetY - lerpSelected) * 1.3 * item.distancePerItem.y) + item.startPosition.y;
+			var item:Alphabet = members[i];
+			var stepX:Float = (i < rowXStep.length) ? rowXStep[i] : item.distancePerItem.x;
+			var stepY:Float = (i < rowYStep.length) ? rowYStep[i] : 1.3 * item.distancePerItem.y;
+			var offset:Float = item.targetY - ls;
 
-			var icon:HealthIcon = iconArray[i];
+			item.visible = item.active = true;
+			item.x = (offset * stepX) + item.startPosition.x;
+			item.y = (offset * stepY) + item.startPosition.y;
+
+			var icon:HealthIcon = icons[i];
 			icon.visible = icon.active = true;
-			_lastVisibles.push(i);
+
+			//Reuse the array instead of allocating a new one every frame.
+			if (_lastVisibleCount >= _lastVisibles.length) _lastVisibles.push(i);
+			else _lastVisibles[_lastVisibleCount] = i;
+			_lastVisibleCount++;
 		}
 
 		updateCategoryRows();
@@ -1037,19 +1113,22 @@ class FreeplayState extends MusicBeatState
 	{
 		if (grpCategories == null) return;
 
-		for (i in 0...grpCategories.members.length)
+		var members:Array<Alphabet> = grpCategories.members;
+		var ls:Float = lerpSelected;
+		for (i in 0...members.length)
 		{
-			var header:Alphabet = grpCategories.members[i];
+			var header:Alphabet = members[i];
 			if (header == null || i >= categoryFirst.length) continue;
 
+			var offset:Float = categoryFirst[i] - ls;
 			header.visible = header.active = true;
-			header.x = ((categoryFirst[i] - lerpSelected) * header.distancePerItem.x) + header.startPosition.x;
-			header.y = ((categoryFirst[i] - lerpSelected) * 1.3 * header.distancePerItem.y) + header.startPosition.y;
+			header.x = (offset * header.distancePerItem.x) + header.startPosition.x;
+			header.y = (offset * 1.3 * header.distancePerItem.y) + header.startPosition.y;
 		}
 	}
 
 	function getFavouriteKey(song:SongMetadata):String
-		return song.folder + ':' + song.songName;
+		return song.key;
 
 	function isFavourite(song:SongMetadata):Bool
 		return ClientPrefs.data.favorites.contains(getFavouriteKey(song));
@@ -1071,7 +1150,7 @@ class FreeplayState extends MusicBeatState
 			}
 			else if (isErectVariant(song.songName)) continue;
 
-			var searchName:String = song.songName.toLowerCase();
+			var searchName:String = song.lowerName;
 			if (isErectDifficulty(curDifficulty))
 			{
 				var erectName:String = getErectName(song.songName);
@@ -1086,26 +1165,29 @@ class FreeplayState extends MusicBeatState
 			case 'Name':
 				filtered.sort(function(a:SongMetadata, b:SongMetadata):Int
 				{
-					var name1:String = a.songName.toLowerCase();
-					var name2:String = b.songName.toLowerCase();
+					var name1:String = a.lowerName;
+					var name2:String = b.lowerName;
 					if (name1 == name2) return 0;
 					return name1 < name2 ? -1 : 1;
 				});
 			case 'Recent':
+				//One hash of the recency list and one cached key per row; the old version rebuilt
+				//both strings and searched the array inside the comparator.
 				var recentKeys:Array<String> = PlayStats.getRecentKeys();
+				var recentIndex:Map<String, Int> = new Map();
+				for (i in 0...recentKeys.length)
+					if (!recentIndex.exists(recentKeys[i])) recentIndex.set(recentKeys[i], i);
+
 				var played:Array<SongMetadata> = [];
 				var unplayed:Array<SongMetadata> = [];
 				for (song in filtered)
 				{
-					if (recentKeys.contains(Paths.formatToSongPath(song.songName) + '|' + curDifficulty)) played.push(song);
+					recentKeyFor(song);
+					if (recentIndex.exists(song.recentKey)) played.push(song);
 					else unplayed.push(song);
 				}
 				played.sort(function(a:SongMetadata, b:SongMetadata):Int
-				{
-					var indexA:Int = recentKeys.indexOf(Paths.formatToSongPath(a.songName) + '|' + curDifficulty);
-					var indexB:Int = recentKeys.indexOf(Paths.formatToSongPath(b.songName) + '|' + curDifficulty);
-					return indexA - indexB;
-				});
+					return recentKeyIndex(recentIndex, a) - recentKeyIndex(recentIndex, b));
 				filtered = played.concat(unplayed);
 			case 'Favourites':
 				var favs:Array<SongMetadata> = [];
@@ -1119,17 +1201,15 @@ class FreeplayState extends MusicBeatState
 			default:
 				//Group by category first, then keep the original week/song order inside it
 				var order:Array<Int> = [for (i in 0...filtered.length) i];
+				//Both table positions were looked up by name inside the comparator; they live on
+				//the row now, so a compare here is a field read.
 				order.sort(function(a:Int, b:Int):Int
 				{
-					var rankA:Int = categoryRank(filtered[a].category);
-					var rankB:Int = categoryRank(filtered[b].category);
-					if (rankA != rankB) return rankA - rankB;
-
-					var posA:Int = songOrderIndex(filtered[a].songName);
-					var posB:Int = songOrderIndex(filtered[b].songName);
-					if (posA != posB) return posA - posB;
-
-					if (filtered[a].week != filtered[b].week) return filtered[a].week - filtered[b].week;
+					var songA:SongMetadata = filtered[a];
+					var songB:SongMetadata = filtered[b];
+					if (songA.categoryRank != songB.categoryRank) return songA.categoryRank - songB.categoryRank;
+					if (songA.orderIndex != songB.orderIndex) return songA.orderIndex - songB.orderIndex;
+					if (songA.week != songB.week) return songA.week - songB.week;
 					return a - b;
 				});
 				var ordered:Array<SongMetadata> = [];
@@ -1165,7 +1245,9 @@ class FreeplayState extends MusicBeatState
 			icon.destroy();
 		}
 		iconArray = [];
-		_lastVisibles = [];
+		_lastVisibleCount = 0;
+		rowXStep.resize(0);
+		rowYStep.resize(0);
 
 		buildCategoryRows(animate);
 		for (i in 0...songs.length)
@@ -1178,6 +1260,8 @@ class FreeplayState extends MusicBeatState
 
 			songText.scaleX = Math.min(1, 980 / songText.width);
 			songText.snapToPosition();
+			rowXStep.push(songText.distancePerItem.x);
+			rowYStep.push(1.3 * songText.distancePerItem.y);
 
 			if (animate)
 			{
@@ -1232,6 +1316,58 @@ class FreeplayState extends MusicBeatState
 		changeSelection(0, false);
 		updateHint();
 		updateTexts(0.0);
+	}
+
+	/** Rebuilds the "personal best" line only when the lerped numbers moved; this used to split
+	 *  and pad a string every single frame. */
+	function updateScoreLine():Void
+	{
+		if (lerpScore == drawnScore && Math.abs(lerpRating - drawnRating) < 0.001) return;
+		drawnScore = lerpScore;
+		drawnRating = lerpRating;
+
+		var ratingSplit:Array<String> = Std.string(CoolUtil.floorDecimal(lerpRating * 100, 2)).split('.');
+		if(ratingSplit.length < 2) //No decimals, add an empty space
+			ratingSplit.push('');
+		while(ratingSplit[1].length < 2) //Less than 2 decimals in it, add decimals then
+			ratingSplit[1] += '0';
+
+		scoreText.text = Language.getPhrase('personal_best', 'PERSONAL BEST: {1} ({2}%)', [lerpScore, ratingSplit.join('.')]);
+		positionHighscore();
+	}
+
+	/** The key `PlayStats` stores the play order under, cached per row and difficulty. */
+	function recentKeyFor(song:SongMetadata):String
+	{
+		if (song.recentKey == null || song.recentDifficulty != curDifficulty)
+		{
+			song.recentKey = Paths.formatToSongPath(song.songName) + '|' + curDifficulty;
+			song.recentDifficulty = curDifficulty;
+		}
+		return song.recentKey;
+	}
+
+	inline function recentKeyIndex(index:Map<String, Int>, song:SongMetadata):Int
+	{
+		if (index.exists(song.recentKey)) return index.get(song.recentKey);
+		return 0x7FFFFFFF; //not played: after every played row
+	}
+
+	/** Frames the search panel: brighter while it has the keyboard, hint only when empty. */
+	function updateSearchBar():Void
+	{
+		if (searchBox == null) return;
+
+		var focused:Bool = (PsychUIInputText.focusOn == searchBox);
+		var hasText:Bool = (searchBox.text != null && searchBox.text.length > 0);
+		//The hint steps aside for the caret, so an empty focused box shows the caret alone.
+		var showHint:Bool = (!focused && !hasText);
+		if (searchPlaceholder != null && searchPlaceholder.visible != showHint)
+			searchPlaceholder.visible = showHint;
+		if (focused == searchFocusedShown) return;
+		searchFocusedShown = focused;
+		if (searchBorder != null) searchBorder.alpha = focused ? 0.9 : 0.35;
+		if (searchIcon != null) searchIcon.alpha = focused ? 1 : 0.7;
 	}
 
 	function onSearchChange(newText:String):Void
@@ -1481,6 +1617,15 @@ class SongMetadata
 	public var folder:String = "";
 	public var lastDifficulty:String = null;
 
+	//Cached once per row: the favourite key, the lowercase name and the two table
+	//positions, so the list never rebuilds them per frame or per comparison.
+	public var key:String = "";
+	public var lowerName:String = "";
+	public var categoryRank:Int = 0;
+	public var orderIndex:Int = 0;
+	public var recentKey:String = null;
+	public var recentDifficulty:Int = -1;
+
 	public function new(song:String, week:Int, songCharacter:String, color:Int)
 	{
 		this.songName = song;
@@ -1489,5 +1634,7 @@ class SongMetadata
 		this.color = color;
 		this.folder = Mods.currentModDirectory;
 		if(this.folder == null) this.folder = '';
+		this.key = this.folder + ':' + this.songName;
+		this.lowerName = this.songName.toLowerCase();
 	}
 }

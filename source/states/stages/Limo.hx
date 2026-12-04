@@ -88,13 +88,20 @@ class Limo extends BaseStage
 	override function update(elapsed:Float)
 	{
 		if(!ClientPrefs.data.lowQuality) {
-			grpLimoParticles.forEach(function(spr:BGSprite) {
-				if(spr.animation.curAnim.finished) {
+			// Backwards so removing a finished particle only shifts members that were already
+			// visited, and no closure is allocated for the walk.
+			var particles:Array<BGSprite> = grpLimoParticles.members;
+			var p:Int = particles.length - 1;
+			while(p >= 0)
+			{
+				var spr:BGSprite = particles[p];
+				if(spr != null && spr.animation.curAnim != null && spr.animation.curAnim.finished) {
 					spr.kill();
 					grpLimoParticles.remove(spr, true);
 					spr.destroy();
 				}
-			});
+				p--;
+			}
 
 			switch(limoKillingState) {
 				case KILLING:
@@ -172,10 +179,13 @@ class Limo extends BaseStage
 	override function beatHit()
 	{
 		if(!ClientPrefs.data.lowQuality) {
-			grpLimoDancers.forEach(function(dancer:BackgroundDancer)
+			var dancerMembers:Array<BackgroundDancer> = grpLimoDancers.members;
+			var d:Int = 0;
+			while(d < dancerMembers.length)
 			{
-				dancer.dance();
-			});
+				dancerMembers[d].dance();
+				d++;
+			}
 		}
 
 		if (FlxG.random.bool(10) && fastCarCanDrive)

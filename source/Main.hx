@@ -198,6 +198,15 @@ class Main extends Sprite
 		backend.Widescreen.refresh();
 		#end
 
+		#if cpp
+		// hxcpp has no incremental collector to hand a cadence to, so the cadence is ours:
+		// keep a free-space floor so the collector does not wait for a full heap, then only
+		// ask for a pass when the heap has really grown since the last look.
+		cpp.vm.Gc.enable(true);
+		cpp.vm.Gc.setMinimumFreeSpace(GC_MIN_FREE_SPACE);
+		FlxG.signals.postUpdate.add(gcCadence);
+		#end
+
 		#if !mobile
 		fpsVar = new FPSCounter(10, 3, 0xFFFFFF);
 		addChild(fpsVar);
@@ -254,6 +263,56 @@ class Main extends Sprite
 			hxwindowmode.WindowColorMode.redrawWindowHeader();
 		#end
 	}
+
+	#if cpp
+	// GC cadence. Collected memory is sampled on a slow tick; a minor pass wants a modest growth
+	// since the previous check and a major one wants far more, both rate-limited, so neither can
+	// turn into a per-frame stall or spam collections on an idle menu. Growth keeps accumulating
+	// against the last check that actually collected.
+	static inline var GC_CHECK_INTERVAL:Float = 5.0;    // seconds between memory reads
+	static inline var GC_MINOR_INTERVAL:Float = 20.0;   // earliest gap between minor passes
+	static inline var GC_MAJOR_INTERVAL:Float = 120.0;  // earliest gap between major passes
+	static inline var GC_MINOR_GROWTH:Float = 32 * 1024 * 1024;
+	static inline var GC_MAJOR_GROWTH:Float = 128 * 1024 * 1024;
+	static inline var GC_MIN_FREE_SPACE:Int = 8 * 1024 * 1024;
+
+	static var gcLastCheck:Float = 0;
+	static var gcLastMinor:Float = 0;
+	static var gcLastMajor:Float = 0;
+	static var gcLastUsage:Float = 0;
+
+	static function gcCadence():Void
+	{
+		var now:Float = haxe.Timer.stamp();
+		if(now - gcLastCheck < GC_CHECK_INTERVAL) return;
+		gcLastCheck = now;
+
+		var usage:Float = cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_USAGE);
+		if(gcLastUsage <= 0)
+		{
+			gcLastUsage = usage;
+			return;
+		}
+
+		var growth:Float = usage - gcLastUsage;
+		if(growth < GC_MINOR_GROWTH) return;
+
+		if(growth >= GC_MAJOR_GROWTH && now - gcLastMajor >= GC_MAJOR_INTERVAL)
+		{
+			cpp.vm.Gc.run(true);
+			gcLastMajor = now;
+			gcLastMinor = now;
+		}
+		else if(now - gcLastMinor >= GC_MINOR_INTERVAL)
+		{
+			cpp.vm.Gc.run(false);
+			gcLastMinor = now;
+		}
+		else return; // too soon: leave the baseline alone so the growth keeps building
+
+		gcLastUsage = cpp.vm.Gc.memInfo64(cpp.vm.Gc.MEM_INFO_USAGE);
+	}
+	#end
 
 	static function resetSpriteCache(sprite:Sprite):Void {
 		@:privateAccess {

@@ -66,6 +66,9 @@ class Character extends FlxSprite
 	public var holdTimer:Float = 0;
 	public var heyTimer:Float = 0;
 	public var specialAnim:Bool = false;
+
+	/** When on, singing poses play their `-censor` variant if the character ships one. */
+	public var censorAnims:Bool = false;
 	public var animationNotes:Array<Dynamic> = [];
 	public var stunned:Bool = false;
 	public var singDuration:Float = 4; //Multiplier of how long a character holds the sing pose
@@ -523,6 +526,13 @@ class Character extends FlxSprite
 		callOnScripts('onPlayAnim', [AnimName, Force]);
 
 		specialAnim = false;
+
+		// Swear-censored poses: packs ship `singLEFT-censor` next to `singLEFT` and switch
+		// them on with the `Censor` event (or `setProperty('boyfriend.censorAnims', true)`).
+		// Only swap when the censored pose really exists, so packs without one are unaffected.
+		if(censorAnims && StringTools.startsWith(AnimName, 'sing') && hasAnimation(AnimName + '-censor'))
+			AnimName += '-censor';
+
 		if(!isAnimateAtlas)
 		{
 			//Alt/censored notes ask for `singX-alt`, but several characters only ship the

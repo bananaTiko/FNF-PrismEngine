@@ -209,6 +209,11 @@ class PlayState extends MusicBeatState
 	public var healthLoss:Float = 1;
 
 	public var guitarHeroSustains:Bool = false;
+	// Cached once the chart is generated: true when it contains at least one player hold note.
+	// keysCheck() may only skip its sustain walk when this is false and no script is loaded.
+	var hasPlayerSustains:Bool = false;
+	// Set by the `Censor` event; carried over to characters swapped in mid-song.
+	var censorAnims:Bool = false;
 	public var instakillOnMiss:Bool = false;
 	public var cpuControlled:Bool = false;
 	public var practiceMode:Bool = false;
@@ -840,8 +845,27 @@ class PlayState extends MusicBeatState
 			FlxColor.fromRGB(boyfriend.healthColorArray[0], boyfriend.healthColorArray[1], boyfriend.healthColorArray[2]));
 	}
 
-	public function addCharacterToList(newCharacter:String, type:Int) {
-		switch(type) {
+	/**
+	 * The character we swapped away from stays inside its sprite group and keeps drawing,
+	 * so changing tankman to tankman-bloody left both of them on top of each other. Hide
+	 * the old one and pass its visibility on, so stages that show characters on cue still work.
+	 */
+	function swapOutCharacter(lastChar:Character, newChar:Character):Void
+	{
+		if(lastChar == null || newChar == null || lastChar == newChar) return;
+		newChar.visible = lastChar.visible;
+		lastChar.visible = false;
+	}
+
+	function setCensorAnims(on:Bool):Void
+	{
+		censorAnims = on;
+		if(boyfriend != null) boyfriend.censorAnims = on;
+		if(dad != null) dad.censorAnims = on;
+		if(gf != null) gf.censorAnims = on;
+	}
+
+	public function addCharacterToList(newCharacter:String, type:Int) {		switch(type) {
 			case 0:
 				if(!boyfriendMap.exists(newCharacter)) {
 					var newBoyfriend:Character = new Character(0, 0, newCharacter, true);
@@ -850,6 +874,7 @@ class PlayState extends MusicBeatState
 					startCharacterPos(newBoyfriend);
 					newBoyfriend.alpha = 0.00001;
 					startCharacterScripts(newBoyfriend.curCharacter, newBoyfriend);
+					newBoyfriend.censorAnims = censorAnims;
 				}
 
 			case 1:
@@ -860,6 +885,7 @@ class PlayState extends MusicBeatState
 					startCharacterPos(newDad, true);
 					newDad.alpha = 0.00001;
 					startCharacterScripts(newDad.curCharacter, newDad);
+					newDad.censorAnims = censorAnims;
 				}
 
 			case 2:
@@ -871,6 +897,7 @@ class PlayState extends MusicBeatState
 					startCharacterPos(newGf);
 					newGf.alpha = 0.00001;
 					startCharacterScripts(newGf.curCharacter, newGf);
+					newGf.censorAnims = censorAnims;
 				}
 		}
 	}
@@ -1879,6 +1906,20 @@ class PlayState extends MusicBeatState
 				makeEvent(event, i);
 
 		unspawnNotes.sort(sortByTime);
+
+		// Holds are fixed once the chart is generated, so work out here whether the sustain walk in
+		// keysCheck() has anything to look at. Scripts are handled separately, because they can
+		// spawn notes at runtime, and a scripted song never takes the fast path.
+		hasPlayerSustains = false;
+		for (holdNote in unspawnNotes)
+		{
+			if (holdNote != null && holdNote.isSustainNote && holdNote.mustPress)
+			{
+				hasPlayerSustains = true;
+				break;
+			}
+		}
+
 		generatedMusic = true;
 	}
 
@@ -2272,11 +2313,20 @@ class PlayState extends MusicBeatState
 					}
 					else
 					{
-						notes.forEachAlive(function(daNote:Note)
+						// Indexed walk instead of forEachAlive: this runs every frame until the countdown
+						// starts and the closure was the last allocation left in the note path.
+						var resetIndex:Int = 0;
+						var resetMembers:Array<Note> = notes.members;
+						while (resetIndex < notes.length)
 						{
-							daNote.canBeHit = false;
-							daNote.wasGoodHit = false;
-						});
+							var resetNote:Note = resetMembers[resetIndex];
+							if (resetNote != null && resetNote.exists)
+							{
+								resetNote.canBeHit = false;
+								resetNote.wasGoodHit = false;
+							}
+							resetIndex++;
+						}
 					}
 				}
 			}
@@ -2512,7 +2562,17 @@ class PlayState extends MusicBeatState
 		if(Math.isNaN(flValue1)) flValue1 = null;
 		if(Math.isNaN(flValue2)) flValue2 = null;
 
-		switch(eventName) {
+					switch(eventName) {
+			case 'Censor':
+				// Swear-censored singing: while on, characters that ship `singX-censor`
+				// poses use them. Charts toggle it with a `Censor` event (value1 off/on).
+				var censorOn:Bool = true;
+				if(value1 != null) {
+					var censorValue:String = value1.trim().toLowerCase();
+					if(censorValue == 'off' || censorValue == 'false' || censorValue == '0') censorOn = false;
+				}
+				setCensorAnims(censorOn);
+
 			case 'Hey!':
 				var value:Int = 2;
 				switch(value1.toLowerCase().trim()) {
@@ -2664,9 +2724,12 @@ class PlayState extends MusicBeatState
 							}
 
 							var lastAlpha:Float = boyfriend.alpha;
+							var lastBoyfriend:Character = boyfriend;
 							boyfriend.alpha = 0.00001;
 							boyfriend = boyfriendMap.get(value2);
 							boyfriend.alpha = lastAlpha;
+							boyfriend.censorAnims = censorAnims;
+							swapOutCharacter(lastBoyfriend, boyfriend);
 							iconP1.changeIcon(boyfriend.healthIcon);
 						}
 						setOnScripts('boyfriendName', boyfriend.curCharacter);
@@ -2679,6 +2742,7 @@ class PlayState extends MusicBeatState
 
 							var wasGf:Bool = dad.curCharacter.startsWith('gf-') || dad.curCharacter == 'gf';
 							var lastAlpha:Float = dad.alpha;
+							var lastDad:Character = dad;
 							dad.alpha = 0.00001;
 							dad = dadMap.get(value2);
 							if(!dad.curCharacter.startsWith('gf-') && dad.curCharacter != 'gf') {
@@ -2689,6 +2753,8 @@ class PlayState extends MusicBeatState
 								gf.visible = false;
 							}
 							dad.alpha = lastAlpha;
+							dad.censorAnims = censorAnims;
+							swapOutCharacter(lastDad, dad);
 							iconP2.changeIcon(dad.healthIcon);
 						}
 						setOnScripts('dadName', dad.curCharacter);
@@ -2703,9 +2769,12 @@ class PlayState extends MusicBeatState
 								}
 
 								var lastAlpha:Float = gf.alpha;
+								var lastGf:Character = gf;
 								gf.alpha = 0.00001;
 								gf = gfMap.get(value2);
 								gf.alpha = lastAlpha;
+								gf.censorAnims = censorAnims;
+								swapOutCharacter(lastGf, gf);
 							}
 							setOnScripts('gfName', gf.curCharacter);
 						}
@@ -2783,6 +2852,7 @@ class PlayState extends MusicBeatState
 			case 'camera follow pos': return 'Camera Follow Pos';
 			case 'play animation': return 'Play Animation';
 			case 'change character': return 'Change Character';
+			case 'censor': return 'Censor';
 			case 'add camera zoom': return 'Add Camera Zoom';
 		}
 		return eventName;
@@ -3363,6 +3433,15 @@ class PlayState extends MusicBeatState
 	}
 
 	// Hold notes
+	// True when anything could add notes to the chart at runtime, which invalidates hasPlayerSustains.
+	inline function scriptsPresent():Bool
+	{
+		#if LUA_ALLOWED
+		if (luaArray != null && luaArray.length > 0) return true;
+		#end
+		return hscriptArray != null && hscriptArray.length > 0;
+	}
+
 	private function keysCheck():Void
 	{
 		// HOLDING
@@ -3384,20 +3463,30 @@ class PlayState extends MusicBeatState
 
 		if (startedCountdown && !inCutscene && !boyfriend.stunned && generatedMusic)
 		{
-			if (notes.length > 0) {
-				for (n in notes) { // I can't do a filter here, that's kinda awesome
-					var canHit:Bool = (n != null && !strumsBlocked[n.noteData] && n.canBeHit
-						&& n.mustPress && !n.tooLate && !n.wasGoodHit && !n.blockHit);
+			// Nothing in this walk can fire without a player hold, so skip it outright on charts that
+			// have none - unless a script is loaded, since scripts can spawn notes later on.
+			if (notes.length > 0 && (hasPlayerSustains || scriptsPresent())) {
+				var noteIndex:Int = 0;
+				var noteMembers:Array<Note> = notes.members;
+				while (noteIndex < notes.length) { // I can't do a filter here, that's kinda awesome
+					var n:Note = noteMembers[noteIndex];
 
-					if (guitarHeroSustains)
-						canHit = canHit && n.parent != null && n.parent.wasGoodHit;
+					if (n != null && n.exists) {
+						var canHit:Bool = (!strumsBlocked[n.noteData] && n.canBeHit
+							&& n.mustPress && !n.tooLate && !n.wasGoodHit && !n.blockHit);
 
-					if (canHit && n.isSustainNote) {
-						var released:Bool = !holdArray[n.noteData];
+						if (guitarHeroSustains)
+							canHit = canHit && n.parent != null && n.parent.wasGoodHit;
 
-						if (!released)
-							goodNoteHit(n);
+						if (canHit && n.isSustainNote) {
+							var released:Bool = !holdArray[n.noteData];
+
+							if (!released)
+								goodNoteHit(n);
+						}
 					}
+
+					if (n == null || n.exists) noteIndex++;
 				}
 			}
 

@@ -71,6 +71,7 @@ class StoryMenuState extends MusicBeatState
 		if(curWeek >= WeekData.weeksList.length) curWeek = 0;
 
 		scoreText = new FlxText(10, 10, 0, Language.getPhrase('week_score', 'WEEK SCORE: {1}', [lerpScore]), 36);
+		drawnScore = lerpScore;
 		scoreText.setFormat(Paths.font("vcr.ttf"), 32);
 
 		txtWeekTitle = new FlxText(FlxG.width * 0.7, 10, 0, "", 32);
@@ -214,8 +215,14 @@ class StoryMenuState extends MusicBeatState
 		{
 			lerpScore = Math.floor(FlxMath.lerp(intendedScore, lerpScore, Math.exp(-elapsed * 30)));
 			if(Math.abs(intendedScore - lerpScore) < 10) lerpScore = intendedScore;
-	
-			scoreText.text = Language.getPhrase('week_score', 'WEEK SCORE: {1}', [lerpScore]);
+
+			// The lerp lands on a new number almost every frame, but the phrase lookup and the
+			// text re-layout only matter when the number on screen actually moves.
+			if(drawnScore != lerpScore)
+			{
+				drawnScore = lerpScore;
+				scoreText.text = Language.getPhrase('week_score', 'WEEK SCORE: {1}', [lerpScore]);
+			}
 		}
 
 		// FlxG.watch.addQuick('font', scoreText.font);
@@ -285,12 +292,26 @@ class StoryMenuState extends MusicBeatState
 
 		super.update(elapsed);
 		
-		var offY:Float = grpWeekText.members[curWeek].targetY;
-		for (num => item in grpWeekText.members)
-			item.y = FlxMath.lerp(item.targetY - offY + 480, item.y, Math.exp(-elapsed * 10.2));
+		var weekItems = grpWeekText.members;
+		var offY:Float = weekItems[curWeek].targetY;
+		var scrollMult:Float = Math.exp(-elapsed * 10.2);
+		var i:Int = 0;
+		while(i < weekItems.length)
+		{
+			var item = weekItems[i];
+			item.y = FlxMath.lerp(item.targetY - offY + 480, item.y, scrollMult);
+			i++;
+		}
 
-		for (num => lock in grpLocks.members)
-			lock.y = grpWeekText.members[lock.ID].y + grpWeekText.members[lock.ID].height/2 - lock.height/2;
+		var locks = grpLocks.members;
+		i = 0;
+		while(i < locks.length)
+		{
+			var lock = locks[i];
+			var weekItem = weekItems[lock.ID];
+			lock.y = weekItem.y + weekItem.height/2 - lock.height/2;
+			i++;
+		}
 	}
 
 	var movedBack:Bool = false;
@@ -405,6 +426,9 @@ class StoryMenuState extends MusicBeatState
 
 	var lerpScore:Int = 49324858;
 	var intendedScore:Int = 0;
+	// Last number actually written into scoreText, so the lerp does not rebuild the text
+	// on every frame it shifts by one point.
+	var drawnScore:Int = -1;
 
 	function changeWeek(change:Int = 0):Void
 	{

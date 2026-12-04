@@ -132,7 +132,10 @@ class MusicBeatState extends FlxState
 
 		updateMeasure();
 
-		if(FlxG.save.data != null) FlxG.save.data.fullscreen = FlxG.fullscreen;
+		// Writing to save data dirties it every frame; the flag only ever changes when the
+		// player toggles it, so compare first and let the write happen then.
+		if(FlxG.save.data != null && FlxG.save.data.fullscreen != FlxG.fullscreen)
+			FlxG.save.data.fullscreen = FlxG.fullscreen;
 		
 		stagesFunc(function(stage:BaseStage) {
 			stage.update(elapsed);

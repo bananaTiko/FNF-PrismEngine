@@ -90,6 +90,7 @@ class MainMenuState extends MusicBeatState
 			rightItem = createMenuItem(rightOption, FlxG.width - 60, 490);
 			rightItem.x -= rightItem.width;
 		}
+		lastMenuWidth = FlxG.width;
 
 		var prismVer:FlxText = new FlxText(12, FlxG.height - 64, 0, "Prism Engine v" + prismEngineVersion, 12);
 		prismVer.scrollFactor.set();
@@ -145,10 +146,26 @@ class MainMenuState extends MusicBeatState
 	var selectedSomethin:Bool = false;
 
 	var timeNotMoving:Float = 0;
+
+	// Width the entries were last centred for. They only move when the window is resized,
+	// so the centring pass runs then and on a different window size, not every frame.
+	var lastMenuWidth:Float = -1;
+
 	override function update(elapsed:Float)
 	{
 		if (FlxG.sound.music != null && FlxG.sound.music.volume < 0.8)
 			FlxG.sound.music.volume = Math.min(FlxG.sound.music.volume + 0.5 * elapsed, 0.8);
+
+		if(lastMenuWidth != FlxG.width)
+		{
+			lastMenuWidth = FlxG.width;
+			for (item in menuItems)
+				item.screenCenter(X);
+			if(leftItem != null)
+				leftItem.x = 60;
+			if(rightItem != null)
+				rightItem.x = FlxG.width - 60 - rightItem.width;
+		}
 
 		if (!selectedSomethin)
 		{
