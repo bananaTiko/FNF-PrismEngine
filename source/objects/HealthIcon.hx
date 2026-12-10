@@ -16,6 +16,16 @@ class HealthIcon extends FlxSprite
 	public var iconData:IconData = null;
 	public var iconJsonPath:String = '';
 
+	/**
+	 * Settle styles for the beat punch, from PlusEngine's `HealthIconHud` (Old / NF / Codename).
+	 * `Old` is the punch this engine always used, `Lerp` a slower settle with no overshoot, and
+	 * `Spring` a damped spring that dips under 1 before it rests.
+	 */
+	public static var BOUNCE_MODES:Array<String> = ['Old', 'Lerp', 'Spring'];
+	/** Scale the icon jumps to on every beat. */
+	public static inline var BOUNCE_PUNCH:Float = 1.2;
+	var bounceVelocity:Float = 0;
+
 	// The parsed JSON, coped into plain values so the update loop never has to deal with
 	// nullable typedef fields.
 	var bopScaleX:Float = 0;
@@ -92,6 +102,49 @@ class HealthIcon extends FlxSprite
 			else
 				antialiasing = ClientPrefs.data.antialiasing;
 		}
+	}
+
+	/** Applies the beat punch. `PlayState.beatHit()` calls this instead of writing the scale. */
+	public function bounce():Void
+	{
+		scale.set(BOUNCE_PUNCH, BOUNCE_PUNCH);
+		bounceVelocity = 0;
+		updateHitbox();
+	}
+
+	/**
+	 * Settles the icon back to 1 after a punch, in the style the player picked.
+	 * Replaces the hardcoded exponential lerp that `PlayState.updateIconsScale()` used.
+	 */
+	public function updateBounce(elapsed:Float, rate:Float = 1):Void
+	{
+		var value:Float = scale.x;
+		if (value == 1 && scale.y == 1) return;
+
+		var mode:String = (ClientPrefs.data != null) ? ClientPrefs.data.healthIconBounce : 'Old';
+		switch (mode)
+		{
+			case 'Lerp':
+				//Halved settle speed, straight toward 1: no bounce back past it.
+				value = FlxMath.lerp(1, value, Math.exp(-elapsed * 4 * rate));
+
+			case 'Spring':
+				//Damped spring: it overshoots under 1 once, then rests.
+				bounceVelocity += (1 - value) * 140 * elapsed * rate;
+				bounceVelocity *= Math.exp(-16 * elapsed * rate);
+				value += bounceVelocity * elapsed * rate;
+				if (Math.abs(value - 1) < 0.002 && Math.abs(bounceVelocity) < 0.02)
+				{
+					value = 1;
+					bounceVelocity = 0;
+				}
+
+			default:
+				value = FlxMath.lerp(1, value, Math.exp(-elapsed * 9 * rate));
+		}
+
+		scale.set(value, value);
+		updateHitbox();
 	}
 
 	public var autoAdjustOffset:Bool = true;

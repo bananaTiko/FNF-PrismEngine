@@ -43,6 +43,7 @@ import flixel.input.keyboard.FlxKey;
 import flixel.input.gamepad.FlxGamepadInputID;
 
 import haxe.Json;
+import debug.HotReload;
 
 class FunkinLua {
 	public var lua:State = null;
@@ -1659,6 +1660,9 @@ class FunkinLua {
 		trace('lua file loaded succesfully:' + scriptName);
 
 		call('onCreate', []);
+
+		//Opt-in: a script that lives in a file can be rebuilt when that file is saved.
+		HotReload.watch(scriptName, hotReload, this);
 	}
 
 	//main
@@ -1716,8 +1720,44 @@ class FunkinLua {
 		Lua.setglobal(lua, variable);
 	}
 
+	/**
+	 * Builds a fresh instance from the same file and puts it where this one sat in `luaArray`,
+	 * then drops this one. The other scripts, the song and its objects keep running.
+	 */
+	public function hotReload():Bool
+	{
+		if(scriptName == null || scriptName.length < 1 || closed) return false;
+		if(!FileSystem.exists(scriptName)) return false;
+
+		var game:PlayState = PlayState.instance;
+		var index:Int = (game != null) ? game.luaArray.indexOf(this) : -1;
+
+		var fresh:FunkinLua = null;
+		try {
+			fresh = new FunkinLua(scriptName);
+		} catch(e:Dynamic) {
+			trace('hot reload: $scriptName failed - $e');
+			return false;
+		}
+
+		if(game != null)
+		{
+			game.luaArray.remove(fresh);
+			if(index >= 0) game.luaArray.insert(index, fresh);
+			else game.luaArray.push(fresh);
+		}
+
+		try {
+			call('onDestroy', []);
+		} catch(e:Dynamic) {}
+		stop();
+		if(game != null) game.luaArray.remove(this);
+		return true;
+	}
+
 	public function stop() {
 		closed = true;
+		HotReload.unwatch(scriptName, this);
 
 		if(lua == null) {
 			return;

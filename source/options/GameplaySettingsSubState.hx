@@ -160,6 +160,27 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			['Default', 'Alphabetically', 'Modpack']);
 		addOption(option);
 
+		var option:Option = new Option('Score System:',
+			'Which rules turn judgements into a score and an accuracy.\nPsych is the classic Psych scoring, Wife3 is Etterna\'s,\nand osu!mania and V-Slice use their own maths.',
+			'scoreSystem',
+			STRING,
+			['Psych', 'Wife3', 'osu!mania', 'V-Slice']);
+		addOption(option);
+
+		var option:Option = new Option('Health Icon Bounce:',
+			'How the health icons settle after each beat.\nOld is the classic quick pop, Lerp is slower,\nand Spring dips under its size before it rests.',
+			'healthIconBounce',
+			STRING,
+			['Old', 'Lerp', 'Spring']);
+		addOption(option);
+
+		var option:Option = new Option('Script Hot Reload',
+			'If checked, saving a loaded .lua or .hx script while the game runs\nrebuilds that one script on the next frame.',
+			'scriptHotReload',
+			BOOL);
+		addOption(option);
+		option.onChange = onChangeScriptHotReload;
+
 		var option:Option = new Option('Favourite Songs Menu Theme',
 			'If checked, the menus play one of your starred Freeplay songs\ninstead of the usual menu track.',
 			'favsAsMenuTheme',
@@ -174,4 +195,11 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 
 	function onChangeAutoPause()
 		FlxG.autoPause = ClientPrefs.data.autoPause;
+
+	function onChangeScriptHotReload()
+	{
+		#if sys
+		debug.HotReload.setEnabled(ClientPrefs.data.scriptHotReload);
+		#end
+	}
 }

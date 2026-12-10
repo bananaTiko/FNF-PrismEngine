@@ -8,6 +8,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Pluggable scoring: `backend/scoring/` holds Psych, Wife3, osu!mania and V-Slice rules behind one
+  `ScoreSystem` interface, and the new `Score System:` row in Gameplay picks one. Psych is the
+  default and keeps the exact maths this engine shipped, so an untouched save plays the same. The
+  other three replace the score total and the accuracy percent, and the HUD, the rating name and
+  the full-combo check all follow them.
+- Health icon bounce styles (`healthIconBounce`): the beat punch and its settle moved into
+  `HealthIcon`, and the `Health Icon Bounce:` row offers `Old`, `Lerp` and `Spring`, the three
+  names PlusEngine uses. `Old` is the previous behaviour.
+- Fever mode, ported from Unknown-Engine: `backend/Fever` is the state machine and
+  `objects/FeverVisualizer` draws the rainbow spectrum over the HUD with a radix-2 FFT and a
+  beat-driven fallback. The chart drives it with `Fever Enabled`, `Fever Mode` (misses, accuracy
+  or combo), `Fever Check` and `Fever Launch`, and scripts get `onFeverStart` / `onFeverEnd` plus
+  `feverActive` / `feverReady`. No art ships with it: the halos are built at runtime.
+- Script hot reloading, ported from ALE-Psych: `debug/HotReload` watches every loaded `.lua`,
+  `.hx` and `.prism` file with a 100 ms mtime check and rebuilds only the changed script. Off
+  unless the new `Script Hot Reload` row in Gameplay is checked, and it holds still while a song
+  is paused or counting down.
 - Dark widget skin ported from Troll Engine's flixel-ui atlas: the 17 grey 9-slice images ship in
   `assets/embed/images/psych-ui/dark/`, and `backend/ui/PsychUITheme.hx` builds the checkbox, radio,
   stepper, dropdown, tab and box chrome from them. The `UI Theme` row in Visuals switches between

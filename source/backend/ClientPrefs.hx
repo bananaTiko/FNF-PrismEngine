@@ -114,6 +114,13 @@ import states.TitleState;
 	// Windows GDI/desktop payloads (taskbar, desktop icons, wallpaper, GDI effects).
 	// Opt-in: these act on the player's desktop, not just the game window.
 	public var desktopEffects:Bool = false;
+	// Which rules turn judgements into a score and an accuracy. See backend/scoring:
+	// 'psych' (default, the maths this engine shipped), 'wife3', 'osu' or 'vslice'.
+	public var scoreSystem:String = 'psych';
+	// Health icon settle style: 'Old' (classic pop), 'Lerp' (slower) or 'Spring' (overshoot).
+	public var healthIconBounce:String = 'Old';
+	// Rebuild a script when its file changes while the game runs. Off by default.
+	public var scriptHotReload:Bool = false;
 }
 
 class ClientPrefs {

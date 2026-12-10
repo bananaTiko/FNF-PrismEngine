@@ -57,6 +57,10 @@ class PrismScript extends HScript
 		return file.contains('\n') ? PrismPreprocessor.process(file) : null;
 	}
 
+	/** A reload of a `.prism` file must go through the same preprocessing as its first load. */
+	override function makeReplacement():HScript
+		return new PrismScript(null, filePath, varsToBring);
+
 	override function preset():Void
 	{
 		super.preset();

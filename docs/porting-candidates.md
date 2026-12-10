@@ -10,6 +10,12 @@ health-icon thresholds (ALE-Psych), the visualizer and GIF stage objects (ALE-Ps
 Lua/HScript getters. The crash screen, script-error overlay, hold splashes, scripted stages and
 character motion JSON were ported and then deliberately removed, so they are on the menu again.
 
+Landed since, from the second pass: pluggable scoring (`backend/scoring/`, Psych / Wife3 /
+osu!mania / V-Slice behind `ClientPrefs.scoreSystem`), Unknown-Engine's Fever mode
+(`backend/Fever` + `objects/FeverVisualizer`, chart events and `onFeverStart`/`onFeverEnd`),
+ALE-Psych's script hot reload (`debug/HotReload`, `scriptHotReload`), and PlusEngine's health-icon
+bounce styles (`healthIconBounce`, `Old`/`Lerp`/`Spring` in `HealthIcon`).
+
 Landed since, from the Phoenix-Engine TODO list and the Troll/Slushi trees: the dark flixel-ui
 widget atlas (Troll, as `assets/embed/images/psych-ui/dark/` behind `backend/ui/PsychUITheme.hx`),
 the freeplay grouping option (`groupSongsBy`), favourite songs as the menu theme, a central

@@ -225,6 +225,13 @@ class PlayState extends MusicBeatState
 
 	public var iconP1:HealthIcon;
 	public var iconP2:HealthIcon;
+
+	/**
+	 * The scoring rule for this song, built in `create()` from `ClientPrefs.data.scoreSystem`.
+	 * Psych and Project SEKAI keep the maths in `popUpScore()`; the other three replace the
+	 * score and the accuracy with their own totals.
+	 */
+	public static var scoreSystem(default, null):backend.scoring.ScoreSystem = null;
 	public var camHUD:FlxCamera;
 	public var camGame:FlxCamera;
 	public var camOther:FlxCamera;
@@ -643,6 +650,23 @@ class PlayState extends MusicBeatState
 		iconP2.visible = !ClientPrefs.data.hideHud;
 		iconP2.alpha = ClientPrefs.data.healthBarAlpha;
 		uiGroup.add(iconP2);
+
+		//Fever mode (Unknown-Engine): the rainbow spectrum sits on the HUD and is only
+		//visible while it runs. The chart's four "Fever ..." events drive it (backend/Fever).
+		var feverVisual:objects.FeverVisualizer = new objects.FeverVisualizer();
+		feverVisual.cameras = [camHUD];
+		add(feverVisual);
+		backend.Fever.attach(feverVisual);
+		backend.Fever.onStart = function() callOnScripts('onFeverStart', []);
+		backend.Fever.onEnd = function() callOnScripts('onFeverEnd', []);
+		backend.Fever.onChange = function()
+		{
+			setOnScripts('feverActive', backend.Fever.active);
+			setOnScripts('feverReady', backend.Fever.ready);
+		};
+
+		//Pluggable scoring: each system keeps its own totals, and Psych keeps the maths below.
+		scoreSystem = backend.scoring.ScoreSystems.create(ClientPrefs.data.scoreSystem);
 
 		applyJudgementPreset();
 		applySekaiScoring();
@@ -1671,6 +1695,7 @@ class PlayState extends MusicBeatState
 	function startSong():Void
 	{
 		startingSong = false;
+		if(scoreSystem != null) scoreSystem.reset();
 
 		if(inst is StreamedSound)
 			(cast inst : StreamedSound).playAsMusic(1, false);
@@ -2042,6 +2067,7 @@ class PlayState extends MusicBeatState
 		stagesFunc(function(stage:BaseStage) stage.openSubState(SubState));
 		if (paused)
 		{
+			backend.Fever.pause();
 			if (FlxG.sound.music != null)
 			{
 				FlxG.sound.music.pause();
@@ -2063,6 +2089,7 @@ class PlayState extends MusicBeatState
 		stagesFunc(function(stage:BaseStage) stage.closeSubState());
 		if (paused)
 		{
+			backend.Fever.resume();
 			if (FlxG.sound.music != null && !startingSong && canResync)
 			{
 				resyncVocals();
@@ -2191,6 +2218,7 @@ class PlayState extends MusicBeatState
 
 		updateIconsScale(elapsed);
 		updateIconsPosition();
+		backend.Fever.tick(elapsed);
 
 		if (startedCountdown && !paused)
 		{
@@ -2375,13 +2403,16 @@ class PlayState extends MusicBeatState
 	// Health icon updaters
 	public dynamic function updateIconsScale(elapsed:Float)
 	{
-		var mult:Float = FlxMath.lerp(1, iconP1.scale.x, Math.exp(-elapsed * 9 * playbackRate));
-		iconP1.scale.set(mult, mult);
-		iconP1.updateHitbox();
+		//The settle style lives in HealthIcon now ('Old' / 'Lerp' / 'Spring').
+		iconP1.updateBounce(elapsed, playbackRate);
+		iconP2.updateBounce(elapsed, playbackRate);
+	}
 
-		var mult:Float = FlxMath.lerp(1, iconP2.scale.x, Math.exp(-elapsed * 9 * playbackRate));
-		iconP2.scale.set(mult, mult);
-		iconP2.updateHitbox();
+	/** True while the active scoring rule is Psych or Project SEKAI, whose maths PlayState keeps. */
+	public function usesBuiltInScoring():Bool
+	{
+		if (scoreSystem == null) return true;
+		return ClientPrefs.data.sekaiScoring || scoreSystem.id == 'psych';
 	}
 
 	public dynamic function updateIconsPosition()
@@ -2568,6 +2599,9 @@ class PlayState extends MusicBeatState
 
 	public function triggerEvent(eventName:String, value1:String, value2:String, strumTime:Float) {
 		eventName = normalizeEventName(eventName);
+
+		//Fever mode's four chart events are handled in one place, so the switch below stays short.
+		if (backend.Fever.handleEvent(eventName, value1, value2)) return;
 		var flValue1:Null<Float> = Std.parseFloat(value1);
 		var flValue2:Null<Float> = Std.parseFloat(value2);
 		if(Math.isNaN(flValue1)) flValue1 = null;
@@ -3181,6 +3215,12 @@ class PlayState extends MusicBeatState
 			{
 				songHits++;
 				totalPlayed++;
+				if(scoreSystem != null)
+				{
+					scoreSystem.onHit(daRating.name, daRating.ratingMod, lastHitDiff / playbackRate, combo, false);
+					//Wife3, osu!mania and V-Slice keep their own total; Psych keeps the line above.
+					if(!usesBuiltInScoring()) songScore = scoreSystem.getScore();
+				}
 				RecalculateRating(false);
 			}
 		}
@@ -3599,6 +3639,11 @@ class PlayState extends MusicBeatState
 
 		health -= subtract * healthLoss;
 		songScore -= 10;
+		if(scoreSystem != null)
+		{
+			scoreSystem.onHit('miss', 0, 0, lastCombo, true);
+			if(!usesBuiltInScoring()) songScore = scoreSystem.getScore();
+		}
 		if(!endingSong) songMisses++;
 		totalPlayed++;
 		RecalculateRating(true);
@@ -3801,6 +3846,12 @@ class PlayState extends MusicBeatState
 	}
 
 	override function destroy() {
+		backend.Fever.onStart = null;
+		backend.Fever.onEnd = null;
+		backend.Fever.onChange = null;
+		backend.Fever.detach();
+		scoreSystem = null;
+
 		if (psychlua.CustomSubstate.instance != null)
 		{
 			closeSubState();
@@ -3879,11 +3930,9 @@ class PlayState extends MusicBeatState
 		if (generatedMusic)
 			notes.sort(FlxSort.byY, ClientPrefs.data.downScroll ? FlxSort.ASCENDING : FlxSort.DESCENDING);
 
-		iconP1.scale.set(1.2, 1.2);
-		iconP2.scale.set(1.2, 1.2);
-
-		iconP1.updateHitbox();
-		iconP2.updateHitbox();
+		//The punch and its settle style live in HealthIcon, so the option applies to both icons.
+		iconP1.bounce();
+		iconP2.bounce();
 
 		characterBopper(curBeat);
 
@@ -4312,6 +4361,11 @@ class PlayState extends MusicBeatState
 			{
 				// Rating Percent
 				ratingPercent = MathUtils.clamp(totalNotesHit / totalPlayed, 0, 1);
+				if(scoreSystem != null && !usesBuiltInScoring())
+				{
+					var systemAccuracy:Float = scoreSystem.getAccuracy();
+					if(systemAccuracy >= 0) ratingPercent = systemAccuracy;
+				}
 				//trace((totalNotesHit / totalPlayed) + ', Total: ' + totalPlayed + ', notes hit: ' + totalNotesHit);
 
 				// Rating Name
@@ -4567,9 +4621,10 @@ class PlayState extends MusicBeatState
 			RecalculateRating(false, false);
 		}).onComplete = function(_)
 		{
-			combo = 0;
-			songScore = 0;
-			ratingPercent = 0;
+							combo = 0;
+				songScore = 0;
+				ratingPercent = 0;
+				if(scoreSystem != null) scoreSystem.reset();
 			ratingName = '?';
 			updateScore(false, false);
 			RecalculateRating(false, false);

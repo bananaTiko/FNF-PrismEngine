@@ -16,6 +16,7 @@ import crowplexus.hscript.Expr.Error as IrisError;
 import crowplexus.hscript.Printer;
 
 import haxe.ValueException;
+import debug.HotReload;
 
 typedef HScriptInfos = {
 	> haxe.PosInfos,
@@ -146,6 +147,9 @@ class HScript extends Iris
 				throw e;
 			}
 		}
+
+		//Opt-in: a script that lives in a file can be rebuilt when that file is saved.
+		HotReload.watch(filePath, hotReload, this);
 	}
 
 	var varsToBring(default, set):Any = null;
@@ -485,9 +489,48 @@ class HScript extends Iris
 		return null;
 	}
 
+	/**
+	 * Rebuilds this script from its file and puts the new instance where this one sat in
+	 * `PlayState.hscriptArray`. The new instance runs `onCreate`, like a fresh load.
+	 */
+	public function hotReload():Bool
+	{
+		if(filePath == null || filePath.length < 1) return false;
+		if(!FileSystem.exists(filePath)) return false;
+
+		var replacement:HScript = null;
+		try {
+			replacement = makeReplacement();
+			if(replacement.exists('onCreate')) replacement.call('onCreate');
+		} catch(e:IrisError) {
+			if(replacement != null) replacement.destroy();
+			Iris.error(Printer.errorToString(e, false), cast {fileName: filePath, showLine: false});
+			return false;
+		}
+
+		var game = PlayState.instance;
+		if(game != null)
+		{
+			var index:Int = game.hscriptArray.indexOf(this);
+			if(index >= 0) game.hscriptArray[index] = replacement;
+			else game.hscriptArray.push(replacement);
+		}
+
+		try {
+			if(exists('onDestroy')) call('onDestroy');
+		} catch(e:Dynamic) {}
+		destroy();
+		return true;
+	}
+
+	/** The class a reload builds. `PrismScript` overrides this so `.prism` files keep their header pass. */
+	function makeReplacement():HScript
+		return new HScript(null, filePath, varsToBring);
+
 	override public function destroy()
 	{
 		if(scriptTimers != null) scriptTimers.clear();
+		HotReload.unwatch(filePath, this);
 		origin = null;
 		#if LUA_ALLOWED parentLua = null; #end
 		super.destroy();
