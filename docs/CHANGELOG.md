@@ -70,6 +70,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Starring a song in Freeplay now reaches the menu music. `ensureMenuMusic()` only started a
+  track when none was playing, so `freakyMenu` stayed until something rebuilt the music, even with
+  `Favourite Songs Menu Theme` on. It now swaps when the picked favourite changes, at the volume
+  the old track had.
 - Changing a character mid-song left the previous one drawn on top of the new one, so Stress kept
   the old tankman visible when it swapped him for the bloody version. The swapped-out character is
   now hidden and hands its visibility to the replacement.

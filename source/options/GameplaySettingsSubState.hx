@@ -186,6 +186,7 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			'favsAsMenuTheme',
 			BOOL);
 		addOption(option);
+		option.onChange = onChangeFavsMenuTheme;
 
 		super();
 	}
@@ -195,6 +196,12 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 
 	function onChangeAutoPause()
 		FlxG.autoPause = ClientPrefs.data.autoPause;
+
+	function onChangeFavsMenuTheme()
+	{
+		//The next menu state swaps the track without restarting the one already playing.
+		MusicBeatState.invalidateMenuTheme();
+	}
 
 	function onChangeScriptHotReload()
 	{

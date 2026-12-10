@@ -40,6 +40,21 @@ class MusicBeatState extends FlxState
 	 */
 	public static function ensureMenuMusic(volume:Float = 0):Bool
 	{
+		var previousKey:String = menuThemeKey;
+		var wantedKey:String = wantedMenuThemeKey();
+
+		//The picked favourite changed (a star was added or removed, or the option moved):
+		//swap the track. Without this, the old track kept playing because it was never null.
+		if (FlxG.sound.music != null && wantedKey != previousKey)
+		{
+			//Most menus call this with volume 0 because they fade the music themselves,
+			//so keep the level the old track already had.
+			var oldVolume:Float = FlxG.sound.music.volume;
+			FlxG.sound.music.stop();
+			FlxG.sound.playMusic(menuMusicTrack(), Math.max(volume, oldVolume));
+			return FlxG.sound.music != null;
+		}
+
 		if (FlxG.sound.music == null)
 			FlxG.sound.playMusic(menuMusicTrack(), volume);
 
@@ -57,9 +72,46 @@ class MusicBeatState extends FlxState
 	{
 		if (ClientPrefs.data == null) return Paths.music('freakyMenu');
 
+		var song:Sound = favouriteTrack(wantedMenuThemeKey());
+		return song != null ? song : Paths.music('freakyMenu');
+	}
+
+	/** Favourite key (`folder:song`) the menus picked, '' for the stock track. */
+	static var menuThemeKey:String = '';
+	static var menuThemeChosen:Bool = false;
+
+	/** The favourite that should play now, or '' for `freakyMenu`. Picked once per list change. */
+	public static function wantedMenuThemeKey():String
+	{
+		if (ClientPrefs.data == null || !ClientPrefs.data.favsAsMenuTheme)
+		{
+			menuThemeChosen = false;
+			menuThemeKey = '';
+			return '';
+		}
+
+		if (!menuThemeChosen)
+		{
+			menuThemeKey = pickMenuFavourite();
+			menuThemeChosen = true;
+		}
+		return menuThemeKey;
+	}
+
+	/**
+	 * Drops the picked favourite so the next menu state chooses again. Freeplay calls this when
+	 * a star changes, and the option row calls it when the preference flips.
+	 */
+	public static function invalidateMenuTheme():Void
+	{
+		menuThemeChosen = false;
+		menuThemeKey = '';
+	}
+
+	static function pickMenuFavourite():String
+	{
 		var favourites:Array<String> = ClientPrefs.data.favorites;
-		if (!ClientPrefs.data.favsAsMenuTheme || favourites == null || favourites.length < 1)
-			return Paths.music('freakyMenu');
+		if (favourites == null || favourites.length < 1) return '';
 
 		//Favourite keys are `folder:song`. Pick without repeats by removing the entry
 		//that was just tried.
@@ -67,26 +119,33 @@ class MusicBeatState extends FlxState
 		while (picks.length > 0)
 		{
 			var key:String = picks.splice(FlxG.random.int(0, picks.length - 1), 1)[0];
-			var separator:Int = key.indexOf(':');
-			var folder:String = separator > -1 ? key.substr(0, separator) : '';
-			var songName:String = separator > -1 ? key.substr(separator + 1) : key;
-
-			#if MODS_ALLOWED
-			var previousFolder:String = Mods.currentModDirectory;
-			if (folder.length > 0) Mods.currentModDirectory = folder;
-			#end
-
-			var found:Bool = Paths.instPath(songName) != null;
-			var song:Sound = found ? Paths.inst(songName) : null;
-
-			#if MODS_ALLOWED
-			Mods.currentModDirectory = previousFolder;
-			#end
-
-			if (song != null) return song;
+			if (favouriteTrack(key) != null) return key;
 		}
+		return '';
+	}
 
-		return Paths.music('freakyMenu');
+	/** The instrumental for a favourite key, or null when its files are gone. */
+	static function favouriteTrack(key:String):Sound
+	{
+		if (key == null) return null;
+
+		var separator:Int = key.indexOf(':');
+		var folder:String = separator > -1 ? key.substr(0, separator) : '';
+		var songName:String = separator > -1 ? key.substr(separator + 1) : key;
+
+		#if MODS_ALLOWED
+		var previousFolder:String = Mods.currentModDirectory;
+		if (folder.length > 0) Mods.currentModDirectory = folder;
+		#end
+
+		var found:Bool = Paths.instPath(songName) != null;
+		var song:Sound = found ? Paths.inst(songName) : null;
+
+		#if MODS_ALLOWED
+		Mods.currentModDirectory = previousFolder;
+		#end
+
+		return song;
 	}
 
 	/**

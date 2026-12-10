@@ -1526,6 +1526,8 @@ class FreeplayState extends MusicBeatState
 			ClientPrefs.data.favorites.push(key);
 
 		ClientPrefs.saveSettings();
+		//The menus pick the favourite on their next state entry, so a new star takes effect there.
+		MusicBeatState.invalidateMenuTheme();
 		FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
 		updateSongCard();
 		updateHint();
