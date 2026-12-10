@@ -1,5 +1,7 @@
 package backend;
 
+import flixel.util.FlxAxes;
+
 // PsychCamera handles followLerp based on elapsed
 // and stops camera from snapping at higher framerates
 
@@ -109,6 +111,22 @@ class PsychCamera extends FlxCamera
 		}
 
 		flashSprite.filters = base;
+	}
+
+	/**
+	 * Every stage, event and script shake goes through here, so the reduced-motion
+	 * switch cannot be skipped by one of them. `OnComplete` still runs when the
+	 * shake is dropped, because a script may be waiting on it.
+	 */
+	override public function shake(Intensity:Float = 0.05, Duration:Float = 0.5, ?OnComplete:Void->Void, Force:Bool = true, ?Axes:FlxAxes):Void
+	{
+		if (!Motion.shake())
+		{
+			if (OnComplete != null) OnComplete();
+			return;
+		}
+
+		super.shake(Intensity, Duration, OnComplete, Force, Axes);
 	}
 
 	public inline function resetToPoint(p:FlxPoint):Void

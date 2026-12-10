@@ -65,9 +65,76 @@ void getHandle() {
 #end
 class Native
 {
+	/**
+	 * Handle of this process's main window, as a number, or 0 when it cannot be found.
+	 *
+	 * A Windows handle is pointer sized, so it is returned as a Float: a double holds
+	 * every handle value exactly, while an Int would cut a 64-bit pointer in half.
+	 * Cast it back with `(HWND)(intptr_t)value` in native code.
+	 */
+	#if (cpp && windows)
+	@:functionCode('
+		getHandle();
+		return (double)(INT_PTR)curHandle;
+	')
+	public static function getHWNDWindow():Float
+	{
+		return 0;
+	}
+	#else
+	public static function getHWNDWindow():Float
+	{
+		return 0;
+	}
+	#end
+
+	/**
+	 * Installed physical RAM in gigabytes, or 0 when Windows cannot report it.
+	 *
+	 * `GetPhysicallyInstalledSystemMemory` is looked up at call time so builds against
+	 * an older Windows SDK still link; the fallback is the total physical memory that
+	 * `GlobalMemoryStatusEx` reports.
+	 */
+	#if (cpp && windows)
+	@:functionCode('
+		typedef BOOL (WINAPI *PfnGetPhysicallyInstalledSystemMemory)(PULONGLONG);
+		PfnGetPhysicallyInstalledSystemMemory pfn = (PfnGetPhysicallyInstalledSystemMemory)
+			GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetPhysicallyInstalledSystemMemory");
+
+		ULONGLONG memoryKB = 0;
+		if (pfn != NULL && pfn(&memoryKB) && memoryKB > 0)
+			return (double)memoryKB / 1048576.0;
+
+		MEMORYSTATUSEX status;
+		status.dwLength = sizeof(status);
+		if (GlobalMemoryStatusEx(&status))
+			return (double)status.ullTotalPhys / 1073741824.0;
+
+		return 0.0;
+	')
+	public static function getRAM():Float
+	{
+		return 0;
+	}
+	#else
+	public static function getRAM():Float
+	{
+		return 0;
+	}
+	#end
+
 	public static function __init__():Void
 	{
 		registerDPIAware();
+	}
+
+	/**
+	 * Whether this build carries the Windows desktop/GDI payload (see `backend.DesktopFx`).
+	 * Also keeps that facade in the build so its Windows branches are compiled and checked.
+	 */
+	public static function hasDesktopEffects():Bool
+	{
+		return DesktopFx.isSupported();
 	}
 
 	public static function registerDPIAware():Void

@@ -176,6 +176,19 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 			BOOL);
 		addOption(option);
 
+		var option:Option = new Option('Reduced Motion',
+			'If checked, every decorative movement stops: camera zooms, screen shakes and menu tweens.',
+			'reducedMotion',
+			BOOL);
+		addOption(option);
+
+		var option:Option = new Option('UI Theme:',
+			'Dark uses the grey widget set ported from Troll Engine.\nPsych keeps the plain black boxes.',
+			'uiTheme',
+			STRING,
+			['Dark', 'Psych']);
+		addOption(option);
+
 		var option:Option = new Option('Score Text Grow on Hit',
 			"If unchecked, disables the Score text growing\neverytime you hit a note.",
 			'scoreZoom',

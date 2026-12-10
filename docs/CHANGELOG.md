@@ -8,6 +8,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Dark widget skin ported from Troll Engine's flixel-ui atlas: the 17 grey 9-slice images ship in
+  `assets/embed/images/psych-ui/dark/`, and `backend/ui/PsychUITheme.hx` builds the checkbox, radio,
+  stepper, dropdown, tab and box chrome from them. The `UI Theme` row in Visuals switches between
+  `Dark` (the new default) and `Psych` (the old plain black boxes), and a missing image falls back
+  to the old art.
+- Freeplay grouping, `Default` / `Alphabetically` / `Modpack`, saved as `groupSongsBy` and shown in
+  the hint row. `G` or a click on that row cycles it; the existing sort still orders rows inside a
+  group. `Character Mix` is not offered: this tree has no `characters_weeks/` data to build it from.
+- Favourite Songs as the menu theme (`favsAsMenuTheme`): the menus play a random starred song's
+  instrumental, skipping a favourite whose files are gone, and fall back to `freakyMenu`.
+- `Reduced Motion` row in Visuals and `backend/Motion`, the single switch behind camera zooms,
+  screen shakes and decorative tweens. Camera shakes go through `PsychCamera.shake`, so a stage or
+  a script cannot skip it.
+- `backend/DesktopFx`, the Windows GDI and desktop payload that the `sl-windows-api` dependency
+  already carried but nothing called: screen effects, screenshot, taskbar and desktop-icon hiding,
+  wallpaper set and restore, window alpha and border colour, notifications. Every call is opt-in
+  through the new `Desktop Effects` row and off by default, because these act on the desktop.
+- `Native.getHWNDWindow()` (the game's window handle) and `Native.getRAM()` (installed physical
+  memory in GB) for Windows C++ builds; both return 0 elsewhere.
+- WebM and MKV video lookup next to MP4 (`Paths.VIDEO_EXTS`), so a mod that ships only `.webm`
+  cutscenes now plays. hxvlc decodes all three containers.
+- Mouse navigation in the Credits, Achievements and Mods menus: wheel steps or scrolls, hovering
+  moves the selection, clicking activates the same thing the accept key does.
 - Freeplay search bar, ported from Silence Engine: a centred panel with a `>` prompt and a
   "Search songs..." hint. Click the bar or press `/` to focus, type to filter, Backspace deletes
   and Escape clears the query without also leaving freeplay. It matches the song name and its
@@ -19,6 +42,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Windows desktop effects default to off, and the UI now draws the dark widget set by default.
 - Freeplay caches each song's key, category rank and order index, and the selected row's rating,
   instead of rebuilding them every frame and in every sort comparison.
 - `MusicBeatState` writes the fullscreen flag to save data only when it actually changes.

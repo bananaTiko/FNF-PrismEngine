@@ -29,7 +29,12 @@ class PsychUICheckBox extends FlxSpriteGroup
 
 	public function boxGraphic()
 	{
-		box.loadGraphic(Paths.image('psych-ui/checkbox', 'embed'), true, 16, 16);
+		// Dark theme composes the box and the tick from the atlas; the plain art is
+		// already a two-frame strip.
+		if(PsychUITheme.DARK)
+			box.loadGraphic(PsychUITheme.checkboxGraphic(), true, 16, 16);
+		else
+			box.loadGraphic(Paths.image('psych-ui/checkbox', 'embed'), true, 16, 16);
 		box.animation.add('false', [0]);
 		box.animation.add('true', [1]);
 		box.animation.play('false');

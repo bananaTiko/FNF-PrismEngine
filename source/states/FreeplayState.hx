@@ -84,6 +84,10 @@ class FreeplayState extends MusicBeatState
 	var favText:FlxText;
 	var noResultsText:FlxText;
 	static var sortModes:Array<String> = ['Name', 'Week', 'Favourites', 'Recent'];
+	//How the visible list is split into headed groups. 'Default' keeps the mix sections,
+	//the other two re-group the whole list. FPO calls this `groupSongsBy`; its fourth
+	//entry, Character Mix, needs characters_weeks data this tree does not have.
+	static var groupingModes:Array<String> = ['Default', 'Alphabetically', 'Modpack'];
 
 	//Freeplay is split into mixes; each one shows its own sections. Both come from
 	//data/freeplay-sections.json, which mods can extend (see docs/freeplay-sections.md).
@@ -827,6 +831,8 @@ class FreeplayState extends MusicBeatState
 		{
 			if (FlxG.keys.justPressed.TAB)
 				cycleSort();
+			if (FlxG.keys.justPressed.G)
+				cycleGrouping();
 			if (FlxG.keys.justPressed.F && songs.length > 0)
 				toggleFavourite();
 			if (FlxG.keys.justPressed.R && songs.length > 1 && !resetPromptThisFrame)
@@ -838,11 +844,18 @@ class FreeplayState extends MusicBeatState
 				switchMix(1);
 			if (FlxG.mouse.justPressed)
 			{
-				for (i in 0...mixTabs.length)
+				//The hint row doubles as the grouping button, so a mouse-only player can
+				//change it without a new menu.
+				if (sortText != null && FlxG.mouse.overlaps(sortText))
+					cycleGrouping();
+				else
 				{
-					if (!FlxG.mouse.overlaps(mixTabs[i])) continue;
-					setMix(i);
-					break;
+					for (i in 0...mixTabs.length)
+					{
+						if (!FlxG.mouse.overlaps(mixTabs[i])) continue;
+						setMix(i);
+						break;
+					}
 				}
 			}
 		}
@@ -1079,7 +1092,9 @@ class FreeplayState extends MusicBeatState
 		var lastCategory:String = null;
 		for (i in 0...songs.length)
 		{
-			var category:String = songs[i].category;
+			//The grouping decides what the heading says: the mix section, a letter or
+			//the pack's name.
+			var category:String = headerForSong(songs[i]);
 			if (category != lastCategory)
 			{
 				groupIndex++;
@@ -1216,7 +1231,66 @@ class FreeplayState extends MusicBeatState
 				for (i in order) ordered.push(filtered[i]);
 				filtered = ordered;
 		}
+
+		//Grouping is a second pass, so the sort above still decides the order inside a
+		//group: "Name" plus "Modpack" reads as an alphabetical list per pack.
+		filtered = applyGrouping(filtered);
 		songs = filtered;
+	}
+
+	/** The grouping the player picked, with any stale saved value treated as Default. */
+	static function currentGrouping():String
+	{
+		var grouping:String = ClientPrefs.data.groupSongsBy;
+		return (grouping != null && groupingModes.contains(grouping)) ? grouping : 'Default';
+	}
+
+	/** Header drawn above a row for the active grouping; the mix section by default. */
+	static function headerForSong(song:SongMetadata):String
+	{
+		switch(currentGrouping())
+		{
+			case 'Alphabetically':
+				var first:String = song.lowerName.substr(0, 1);
+				return (first.length > 0 && first >= 'a' && first <= 'z') ? first.toUpperCase() : '#';
+			case 'Modpack':
+				return song.pack;
+			default:
+				return song.category;
+		}
+	}
+
+	/** Orders the filtered rows for the active grouping. */
+	function applyGrouping(list:Array<SongMetadata>):Array<SongMetadata>
+	{
+		switch(currentGrouping())
+		{
+			case 'Alphabetically':
+				list.sort(function(a:SongMetadata, b:SongMetadata):Int
+				{
+					if (a.lowerName == b.lowerName) return 0;
+					return a.lowerName < b.lowerName ? -1 : 1;
+				});
+
+			case 'Modpack':
+				//Base game first, then each mod by name. Array.sort is not stable, so the
+				//previous order is kept as the tie-breaker inside one pack.
+				var previous:Map<SongMetadata, Int> = new Map();
+				for (i in 0...list.length) previous.set(list[i], i);
+				list.sort(function(a:SongMetadata, b:SongMetadata):Int
+				{
+					var packA:String = a.pack.toLowerCase();
+					var packB:String = b.pack.toLowerCase();
+					if (packA != packB)
+					{
+						if (packA == 'base game') return -1;
+						if (packB == 'base game') return 1;
+						return packA < packB ? -1 : 1;
+					}
+					return previous.get(a) - previous.get(b);
+				});
+		}
+		return list;
 	}
 
 	function buildSongObjects(animate:Bool = false):Void
@@ -1391,6 +1465,16 @@ class FreeplayState extends MusicBeatState
 		FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
 	}
 
+	function cycleGrouping():Void
+	{
+		var index:Int = groupingModes.indexOf(currentGrouping()) + 1;
+		if (index < 1 || index >= groupingModes.length) index = 0;
+		ClientPrefs.data.groupSongsBy = groupingModes[index];
+		ClientPrefs.saveSettings();
+		FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
+		refreshList();
+	}
+
 	function cycleSort():Void
 	{
 		var index:Int = sortModes.indexOf(ClientPrefs.data.freeplaySort) + 1;
@@ -1561,6 +1645,7 @@ class FreeplayState extends MusicBeatState
 	{
 		if (sortText != null)
 			sortText.text = Language.getPhrase('freeplay_sort', 'Sort: {1} (TAB)', [ClientPrefs.data.freeplaySort])
+				+ ' | ' + Language.getPhrase('freeplay_group', 'Group: {1} (G)', [currentGrouping()])
 				+ ' | ' + Language.getPhrase('freeplay_random_hint', 'Random (R)')
 				+ ' | ' + Language.getPhrase('freeplay_mix_hint', 'Mix (Q/E)');
 
@@ -1590,7 +1675,7 @@ class FreeplayState extends MusicBeatState
 		player.playingMusic = false;
 		player.switchPlayMusic();
 
-		FlxG.sound.playMusic(Paths.music('freakyMenu'), 0);
+		FlxG.sound.playMusic(MusicBeatState.menuMusicTrack(), 0);
 		FlxTween.tween(FlxG.sound.music, {volume: 1}, 1);
 	}
 
@@ -1603,7 +1688,7 @@ class FreeplayState extends MusicBeatState
 
 		FlxG.autoPause = ClientPrefs.data.autoPause;
 		if (FlxG.sound.music != null && !FlxG.sound.music.playing && !stopMusicPlay)
-			FlxG.sound.playMusic(Paths.music('freakyMenu'));
+			FlxG.sound.playMusic(MusicBeatState.menuMusicTrack());
 	}	
 }
 
@@ -1615,6 +1700,8 @@ class SongMetadata
 	public var songCharacter:String = "";
 	public var color:Int = -7179779;
 	public var folder:String = "";
+	//Where the song came from, as the Modpack grouping shows it.
+	public var pack:String = "Base Game";
 	public var lastDifficulty:String = null;
 
 	//Cached once per row: the favourite key, the lowercase name and the two table
@@ -1634,6 +1721,7 @@ class SongMetadata
 		this.color = color;
 		this.folder = Mods.currentModDirectory;
 		if(this.folder == null) this.folder = '';
+		this.pack = this.folder.length > 0 ? this.folder : 'Base Game';
 		this.key = this.folder + ':' + this.songName;
 		this.lowerName = this.songName.toLowerCase();
 	}

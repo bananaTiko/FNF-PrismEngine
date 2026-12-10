@@ -45,9 +45,15 @@ class PsychUIBox extends FlxSpriteGroup
 	{
 		super(x, y);
 		
-		bg = new FlxSprite().makeGraphic(1, 1, FlxColor.WHITE);
-		bg.color = FlxColor.BLACK;
-		bg.alpha = 0.6;
+		bg = new FlxSprite();
+		if(PsychUITheme.DARK)
+			bg.loadGraphic(PsychUITheme.chrome(1, 1)); // dark atlas chrome, rebuilt on resize
+		else
+		{
+			bg.makeGraphic(1, 1, FlxColor.WHITE);
+			bg.color = FlxColor.BLACK;
+			bg.alpha = 0.6;
+		}
 		add(bg);
 
 		if(tabs != null)
@@ -112,8 +118,11 @@ class PsychUIBox extends FlxSpriteGroup
 			{
 				if(FlxG.mouse.overlaps(tab, camera))
 				{
-					tab.color = hoverStyle.bgColor;
-					tab.alpha = hoverStyle.bgAlpha;
+					if(!PsychUITheme.DARK)
+					{
+						tab.color = hoverStyle.bgColor;
+						tab.alpha = hoverStyle.bgAlpha;
+					}
 					tab.text.color = hoverStyle.textColor;
 	
 					if(FlxG.mouse.justPressed)
@@ -151,8 +160,13 @@ class PsychUIBox extends FlxSpriteGroup
 				}
 				
 				var style:UIStyleData = (selectedTab == tab) ? selectedStyle : unselectedStyle;
-				tab.color = style.bgColor;
-				tab.alpha = style.bgAlpha;
+				if(PsychUITheme.DARK)
+					tab.darkSelected = (selectedTab == tab);
+				else
+				{
+					tab.color = style.bgColor;
+					tab.alpha = style.bgAlpha;
+				}
 				tab.text.color = style.textColor;
 			}
 		}
@@ -227,8 +241,17 @@ class PsychUIBox extends FlxSpriteGroup
 	public function resize(width:Int, height:Int)
 	{
 		_originalHeight = height;
-		bg.setGraphicSize(width, height);
-		bg.updateHitbox();
+		if(PsychUITheme.DARK)
+		{
+			// a 9-slice cannot be scaled, so the chrome is redrawn at the new size
+			bg.loadGraphic(PsychUITheme.chrome(width, height));
+			bg.updateHitbox();
+		}
+		else
+		{
+			bg.setGraphicSize(width, height);
+			bg.updateHitbox();
+		}
 		updateTabs();
 	}
 
@@ -287,6 +310,14 @@ class PsychUIBox extends FlxSpriteGroup
 
 	function set_isMinimized(v:Bool)
 	{
+		if(PsychUITheme.DARK)
+		{
+			bg.loadGraphic(PsychUITheme.chrome(Std.int(Math.max(1, bg.width)), v ? tabHeight + 20 : _originalHeight));
+			bg.updateHitbox();
+			if(v) selectedTab = null;
+			return (isMinimized = v);
+		}
+
 		if(!v)
 		{
 			bg.scale.y = _originalHeight;

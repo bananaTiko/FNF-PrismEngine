@@ -5,6 +5,7 @@ import backend.StageData;
 import backend.WeekData;
 import backend.Song;
 import backend.Rating;
+import backend.Motion;
 
 import flixel.FlxBasic;
 import flixel.FlxObject;
@@ -2227,8 +2228,18 @@ class PlayState extends MusicBeatState
 
 		if (camZooming)
 		{
-			FlxG.camera.zoom = FlxMath.lerp(defaultCamZoom * stageZoomFill(), FlxG.camera.zoom, Math.exp(-elapsed * 3.125 * camZoomingDecay * playbackRate));
-			camHUD.zoom = FlxMath.lerp(1, camHUD.zoom, Math.exp(-elapsed * 3.125 * camZoomingDecay * playbackRate));
+			if (Motion.reduced())
+			{
+				// a still game does not glide back: the stage zoom is restored at once,
+				// so a bop that started before the option was switched on cannot linger
+				FlxG.camera.zoom = defaultCamZoom * stageZoomFill();
+				camHUD.zoom = 1;
+			}
+			else
+			{
+				FlxG.camera.zoom = FlxMath.lerp(defaultCamZoom * stageZoomFill(), FlxG.camera.zoom, Math.exp(-elapsed * 3.125 * camZoomingDecay * playbackRate));
+				camHUD.zoom = FlxMath.lerp(1, camHUD.zoom, Math.exp(-elapsed * 3.125 * camZoomingDecay * playbackRate));
+			}
 		}
 
 		FlxG.watch.addQuick("secShit", curSection);
@@ -2606,7 +2617,7 @@ class PlayState extends MusicBeatState
 				gfSpeed = Math.round(flValue1);
 
 			case 'Add Camera Zoom':
-				if(ClientPrefs.data.camZooms && FlxG.camera.zoom < 1.35) {
+				if(Motion.zooms() && FlxG.camera.zoom < 1.35) {
 					if(flValue1 == null) flValue1 = 0.015;
 					if(flValue2 == null) flValue2 = 0.03;
 
@@ -2698,7 +2709,7 @@ class PlayState extends MusicBeatState
 					if(Math.isNaN(duration)) duration = 0;
 					if(Math.isNaN(intensity)) intensity = 0;
 
-					if(duration > 0 && intensity != 0) {
+					if(duration > 0 && intensity != 0 && Motion.shake()) {
 						targetsArray[i].shake(intensity, duration);
 					}
 				}
@@ -2908,7 +2919,7 @@ class PlayState extends MusicBeatState
 			camFollow.x -= bfCam[0] - boyfriendCameraOffset[0];
 			camFollow.y += bfCam[1] + boyfriendCameraOffset[1];
 
-			if (songName == 'tutorial' && cameraTwn == null && FlxG.camera.zoom != 1)
+			if (songName == 'tutorial' && Motion.zooms() && cameraTwn == null && FlxG.camera.zoom != 1)
 			{
 				cameraTwn = FlxTween.tween(FlxG.camera, {zoom: 1}, (Conductor.stepCrochet * 4 / 1000), {ease: FlxEase.elasticInOut, onComplete:
 					function (twn:FlxTween)
@@ -2921,7 +2932,7 @@ class PlayState extends MusicBeatState
 	}
 
 	public function tweenCamIn() {
-		if (songName == 'tutorial' && cameraTwn == null && FlxG.camera.zoom != 1.3) {
+		if (songName == 'tutorial' && Motion.zooms() && cameraTwn == null && FlxG.camera.zoom != 1.3) {
 			cameraTwn = FlxTween.tween(FlxG.camera, {zoom: 1.3}, (Conductor.stepCrochet * 4 / 1000), {ease: FlxEase.elasticInOut, onComplete:
 				function (twn:FlxTween) {
 					cameraTwn = null;
@@ -3909,7 +3920,7 @@ class PlayState extends MusicBeatState
 
 			var zoomFreq:Int = Math.round(camZoomingFrequency);
 			if (zoomFreq < 1) zoomFreq = 1;
-			if (camZooming && curBeat % zoomFreq == 0 && FlxG.camera.zoom < 1.35 && ClientPrefs.data.camZooms)
+			if (camZooming && curBeat % zoomFreq == 0 && FlxG.camera.zoom < 1.35 && Motion.zooms())
 			{
 				FlxG.camera.zoom += 0.015 * camZoomingMult;
 				camHUD.zoom += 0.03 * camZoomingMult;

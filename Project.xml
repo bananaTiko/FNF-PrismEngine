@@ -149,6 +149,8 @@
 		sl-windows-api gates its own link libraries on HX_WINDOWS, so backend/Native.hx
 		declares the system libraries this needs instead of relying on that guard. -->
 	<haxeflag name="--macro" value="keep('winapi.WindowsAPI')" if="windows" />
+	<!-- The GDI effects and desktop calls reachable from scripts go through this facade. -->
+	<haxeflag name="--macro" value="keep('backend.DesktopFx')" if="windows" />
 	<haxeflag name="--macro" value="keep('hxcpp_jit.Cpp')" if="PRISM_JIT" />
 	<haxedef name="NO_PRECOMPILED_HEADERS" if="linux" />
 

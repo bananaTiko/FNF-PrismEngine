@@ -41,7 +41,14 @@ class Paths
 	#end
 	/** Primary extension, for code (and mods) that builds a file name by hand. */
 	inline public static var SOUND_EXT = #if web "mp3" #else "ogg" #end;
+	/** Primary video extension. Kept for code that builds a file name by hand. */
 	inline public static var VIDEO_EXT = "mp4";
+	/**
+	 * Video extensions the engine looks for, in priority order. hxvlc decodes all
+	 * three through libVLC, so a mod that only ships .webm used to be invisible:
+	 * every lookup only ever asked for .mp4.
+	 */
+	public static var VIDEO_EXTS:Array<String> = ['mp4', 'webm', 'mkv'];
 
 	public static function excludeAsset(key:String) {
 		if (!dumpExclusions.contains(key))
@@ -246,16 +253,38 @@ class Paths
 
 	static public function video(key:String)
 	{
+		// A caller may hand us a full name ('cutscene.webm'); the probes below add
+		// the extension themselves, so drop the one that is already there.
+		key = stripVideoExt(key);
+
 		#if MODS_ALLOWED
 		var modFile:String = modsVideo(key);
 		if(FileSystem.exists(modFile)) return modFile;
-	#end
-		// V-Slice ships some of its cutscenes as .mkv, so look for those too.
+		#end
+		// Try every container we can decode, not just .mp4. V-Slice ships some of
+		// its cutscenes as .mkv and other engines as .webm.
 		#if sys
-		if(!FileSystem.exists('assets/videos/$key.$VIDEO_EXT') && FileSystem.exists('assets/videos/$key.mkv'))
-			return 'assets/videos/$key.mkv';
+		for (ext in VIDEO_EXTS)
+		{
+			var file:String = 'assets/videos/$key.$ext';
+			if(FileSystem.exists(file)) return file;
+		}
 		#end
 		return 'assets/videos/$key.$VIDEO_EXT';
+	}
+
+	/** Drops a known video extension from a name, so it can be probed again. */
+	static public function stripVideoExt(name:String):String
+	{
+		if (name == null) return name;
+		var lower:String = name.toLowerCase();
+		for (ext in VIDEO_EXTS)
+		{
+			var suffix:String = '.$ext';
+			if (lower.endsWith(suffix))
+				return name.substr(0, name.length - suffix.length);
+		}
+		return name;
 	}
 
 	inline static public function sound(key:String, ?modsAllowed:Bool = true):Sound
@@ -576,8 +605,17 @@ class Paths
 	inline static public function modsJson(key:String)
 		return modFolders('data/' + key + '.json');
 
-	inline static public function modsVideo(key:String)
+	/** First mod file for `key` in any video container, or the .mp4 fallback path. */
+	static public function modsVideo(key:String)
+	{
+		key = stripVideoExt(key);
+		for (ext in VIDEO_EXTS)
+		{
+			var file:String = modFolders('videos/' + key + '.' + ext);
+			if(FileSystem.exists(file)) return file;
+		}
 		return modFolders('videos/' + key + '.' + VIDEO_EXT);
+	}
 
 	inline static public function modsSounds(path:String, key:String)
 		return modFolders(path + '/' + key + '.' + SOUND_EXT);

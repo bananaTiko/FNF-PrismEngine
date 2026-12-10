@@ -3,6 +3,7 @@ package backend;
 import flixel.FlxSprite;
 import flixel.FlxState;
 import flixel.FlxSubState;
+import openfl.media.Sound;
 import backend.PsychCamera;
 
 class MusicBeatState extends FlxState
@@ -40,9 +41,52 @@ class MusicBeatState extends FlxState
 	public static function ensureMenuMusic(volume:Float = 0):Bool
 	{
 		if (FlxG.sound.music == null)
-			FlxG.sound.playMusic(Paths.music('freakyMenu'), volume);
+			FlxG.sound.playMusic(menuMusicTrack(), volume);
 
 		return FlxG.sound.music != null;
+	}
+
+	/**
+	 * The menu track to play. Normally the stock `freakyMenu`, but with the
+	 * `favsAsMenuTheme` preference on it is a random freeplay favourite instead,
+	 * which is what the FPO list calls "favourite songs as the menu theme".
+	 * A favourite whose song files are gone is skipped, so a deleted mod cannot
+	 * leave the menus silent.
+	 */
+	public static function menuMusicTrack():Sound
+	{
+		if (ClientPrefs.data == null) return Paths.music('freakyMenu');
+
+		var favourites:Array<String> = ClientPrefs.data.favorites;
+		if (!ClientPrefs.data.favsAsMenuTheme || favourites == null || favourites.length < 1)
+			return Paths.music('freakyMenu');
+
+		//Favourite keys are `folder:song`. Pick without repeats by removing the entry
+		//that was just tried.
+		var picks:Array<String> = favourites.copy();
+		while (picks.length > 0)
+		{
+			var key:String = picks.splice(FlxG.random.int(0, picks.length - 1), 1)[0];
+			var separator:Int = key.indexOf(':');
+			var folder:String = separator > -1 ? key.substr(0, separator) : '';
+			var songName:String = separator > -1 ? key.substr(separator + 1) : key;
+
+			#if MODS_ALLOWED
+			var previousFolder:String = Mods.currentModDirectory;
+			if (folder.length > 0) Mods.currentModDirectory = folder;
+			#end
+
+			var found:Bool = Paths.instPath(songName) != null;
+			var song:Sound = found ? Paths.inst(songName) : null;
+
+			#if MODS_ALLOWED
+			Mods.currentModDirectory = previousFolder;
+			#end
+
+			if (song != null) return song;
+		}
+
+		return Paths.music('freakyMenu');
 	}
 
 	/**

@@ -50,6 +50,7 @@ class ModsMenuState extends MusicBeatState
 	var noModsTxt:FlxText;
 
 	var _lastControllerMode:Bool = false;
+	var timeNotMoving:Float = 0; // hides the cursor again after a while without movement
 	var startMod:String = null;
 	public function new(startMod:String = null)
 	{
@@ -336,10 +337,16 @@ class ModsMenuState extends MusicBeatState
 			return;
 		}
 
-		if(Math.abs(FlxG.mouse.deltaX) > 10 || Math.abs(FlxG.mouse.deltaY) > 10)
+		if(FlxG.mouse.justMoved || Math.abs(FlxG.mouse.deltaX) > 10 || Math.abs(FlxG.mouse.deltaY) > 10 || FlxG.mouse.justPressed)
 		{
 			controls.controllerMode = false;
+			timeNotMoving = 0;
 			if(!FlxG.mouse.visible) FlxG.mouse.visible = true;
+		}
+		else if(!controls.controllerMode)
+		{
+			timeNotMoving += elapsed;
+			if(timeNotMoving > 2) FlxG.mouse.visible = false;
 		}
 		
 		if(controls.controllerMode != _lastControllerMode)
@@ -387,6 +394,25 @@ class ModsMenuState extends MusicBeatState
 
 				if(hoveringOnMods)
 				{
+					// Moving the mouse over a row selects it, the way the main menu moves
+					// its selection under the cursor. Dragging a row or scrolling the wheel
+					// owns the selection instead, so those cases are skipped.
+					if(!holdingMod && !FlxG.mouse.pressed && FlxG.mouse.wheel == 0 && !controls.controllerMode
+						&& (FlxG.mouse.justMoved || FlxG.mouse.justPressed))
+					{
+						for (i in centerMod-2...centerMod+3)
+						{
+							var hoverMod:ModItem = modsGroup.members[i];
+							if(hoverMod == null || !hoverMod.visible || curSelectedMod == i) continue;
+							if(FlxG.mouse.overlaps(hoverMod))
+							{
+								curSelectedMod = i;
+								updateModDisplayData();
+								break;
+							}
+						}
+					}
+
 					var shiftMult:Int = (FlxG.keys.pressed.SHIFT || FlxG.gamepads.anyPressed(LEFT_SHOULDER) || FlxG.gamepads.anyPressed(RIGHT_SHOULDER)) ? 4 : 1;
 					if(controls.UI_DOWN_P)
 						changeSelectedMod(shiftMult);

@@ -5,6 +5,7 @@ import objects.AttachedSprite;
 class CreditsState extends MusicBeatState
 {
 	var curSelected:Int = -1;
+	var timeNotMoving:Float = 0; // hides the cursor again after a while without movement
 
 	private var grpOptions:FlxTypedGroup<Alphabet>;
 	private var iconArray:Array<AttachedSprite> = [];
@@ -163,6 +164,28 @@ class CreditsState extends MusicBeatState
 					holdTime = 0;
 				}
 
+				// The wheel steps the list like UI_UP_P/UI_DOWN_P. Hover moves the
+				// selection, and a click on the entry already picked opens its link,
+				// which is what ACCEPT does.
+				if (FlxG.mouse.wheel != 0)
+				{
+					changeSelection(-Std.int(FlxG.mouse.wheel) * shiftMult);
+					holdTime = 0;
+				}
+				else if (FlxG.mouse.justMoved || FlxG.mouse.justPressed)
+				{
+					var hovered:Int = getHoveredCredit();
+					if (hovered >= 0)
+					{
+						if (hovered != curSelected)
+						{
+							changeSelectionTo(hovered);
+							holdTime = 0;
+						}
+						else if (FlxG.mouse.justPressed) openCreditLink();
+					}
+				}
+
 				if(controls.UI_DOWN || controls.UI_UP)
 				{
 					var checkLastHold:Int = Math.floor((holdTime - 0.5) * 10);
@@ -187,6 +210,17 @@ class CreditsState extends MusicBeatState
 			}
 		}
 		
+		if (FlxG.mouse.deltaScreenX != 0 || FlxG.mouse.deltaScreenY != 0 || FlxG.mouse.justPressed)
+		{
+			FlxG.mouse.visible = true;
+			timeNotMoving = 0;
+		}
+		else
+		{
+			timeNotMoving += elapsed;
+			if (timeNotMoving > 2) FlxG.mouse.visible = false;
+		}
+
 		for (item in grpOptions.members)
 		{
 			if(!item.bold)
@@ -216,7 +250,41 @@ class CreditsState extends MusicBeatState
 			curSelected = FlxMath.wrap(curSelected + change, 0, creditsStuff.length - 1);
 		}
 		while(unselectableCheck(curSelected));
+		applySelection();
+	}
 
+	// Same result as changeSelection, but for a row the mouse already named.
+	function changeSelectionTo(index:Int):Void
+	{
+		if(index < 0 || index >= creditsStuff.length || unselectableCheck(index)) return;
+		FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
+		curSelected = index;
+		applySelection();
+	}
+
+	// The row under the cursor, or -1. Empty rows and headers are skipped.
+	function getHoveredCredit():Int
+	{
+		if(grpOptions == null) return -1;
+		for (i => item in grpOptions.members)
+		{
+			if(item == null || !item.visible || !item.alive) continue;
+			if(unselectableCheck(i)) continue;
+			if(FlxG.mouse.overlaps(item)) return i;
+		}
+		return -1;
+	}
+
+	// The link step of ACCEPT, reused by a click on the selected row.
+	function openCreditLink():Void
+	{
+		if(curSelected < 0 || curSelected >= creditsStuff.length) return;
+		var credit:Array<String> = creditsStuff[curSelected];
+		if(credit[3] == null || credit[3].length > 4) CoolUtil.browserLoad(credit[3]);
+	}
+
+	function applySelection():Void
+	{
 		var newColor:FlxColor = CoolUtil.colorFromString(creditsStuff[curSelected][4]);
 		//trace('The BG color is: $newColor');
 		if(newColor != intendedColor)

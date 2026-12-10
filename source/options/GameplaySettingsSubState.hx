@@ -153,6 +153,19 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 		option.changeValue = 0.1;
 		addOption(option);
 
+		var option:Option = new Option('Freeplay Grouping:',
+			'How the Freeplay list is grouped.\nDefault keeps weeks and mods in load order, Alphabetically\nheads each letter, and Modpack keeps one pack together.',
+			'groupSongsBy',
+			STRING,
+			['Default', 'Alphabetically', 'Modpack']);
+		addOption(option);
+
+		var option:Option = new Option('Favourite Songs Menu Theme',
+			'If checked, the menus play one of your starred Freeplay songs\ninstead of the usual menu track.',
+			'favsAsMenuTheme',
+			BOOL);
+		addOption(option);
+
 		super();
 	}
 

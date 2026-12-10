@@ -100,6 +100,20 @@ import states.TitleState;
 	public var colorblindStrength:Float = 1; // how much of the filter to mix in, 0-1
 	public var favorites:Array<String> = [];
 	public var freeplaySort:String = 'Name';
+
+	// Dark widget atlas ported from Troll Engine's flixel-ui set. 'Psych' keeps the
+	// plain black boxes the engine shipped before; 'Dark' uses the grey chrome.
+	public var uiTheme:String = 'Dark';
+	// One switch for every cosmetic movement: shakes, bops, zooms and menu tweens
+	// read it through backend/Motion so a mod or a stage cannot skip one of them.
+	public var reducedMotion:Bool = false;
+	// Play a random starred freeplay song as the menu theme.
+	public var favsAsMenuTheme:Bool = false;
+	// Freeplay list grouping: 'Default' (weeks), 'Alphabetically' or 'Modpack'.
+	public var groupSongsBy:String = 'Default';
+	// Windows GDI/desktop payloads (taskbar, desktop icons, wallpaper, GDI effects).
+	// Opt-in: these act on the player's desktop, not just the game window.
+	public var desktopEffects:Bool = false;
 }
 
 class ClientPrefs {

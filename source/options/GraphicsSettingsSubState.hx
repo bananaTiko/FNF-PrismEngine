@@ -78,6 +78,16 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 		option.onChange = onChangeFramerate;
 		#end
 
+		#if windows
+		// Windows-only: these act on the player's own desktop, so they stay off until
+		// the player turns them on. See backend/DesktopFx.
+		var option:Option = new Option('Desktop Effects',
+			"If checked, Windows screen effects, hiding the taskbar and the wallpaper\ncommands are allowed. Off keeps them all blocked.",
+			'desktopEffects',
+			BOOL);
+		addOption(option);
+		#end
+
 		super();
 		insert(1, boyfriend);
 	}

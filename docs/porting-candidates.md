@@ -10,7 +10,12 @@ health-icon thresholds (ALE-Psych), the visualizer and GIF stage objects (ALE-Ps
 Lua/HScript getters. The crash screen, script-error overlay, hold splashes, scripted stages and
 character motion JSON were ported and then deliberately removed, so they are on the menu again.
 
-Everything still here is unimplemented — it is a menu to pick from.
+Landed since, from the Phoenix-Engine TODO list and the Troll/Slushi trees: the dark flixel-ui
+widget atlas (Troll, as `assets/embed/images/psych-ui/dark/` behind `backend/ui/PsychUITheme.hx`),
+the freeplay grouping option (`groupSongsBy`), favourite songs as the menu theme, a central
+`reducedMotion` switch, mouse navigation in the Credits/Achievements/Mods menus, WebM video lookup,
+`Native.getHWNDWindow()`/`getRAM()`, and `backend/DesktopFx` over the `sl-windows-api` payload that
+was already a dependency. Character Mix grouping and the chart-format converter stay open.
 
 ---
 

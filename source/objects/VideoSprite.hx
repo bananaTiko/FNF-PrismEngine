@@ -26,7 +26,10 @@ class VideoSprite extends FlxSpriteGroup {
 	public function new(videoName:String, isWaiting:Bool, canSkip:Bool = false, shouldLoop:Dynamic = false, ?captionFile:String) {
 		super();
 
-		this.videoName = videoName;
+		// MP4 and WebM both arrive here: hxvlc hands the file to libVLC, which picks
+		// the decoder from the container. The name is resolved here so a mod (or a
+		// Lua script) can pass a bare name and still find either container.
+		this.videoName = resolveVideo(videoName);
 		scrollFactor.set();
 		cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
 
@@ -65,7 +68,7 @@ class VideoSprite extends FlxSpriteGroup {
 		});
 
 		// start video and adjust resolution to screen size
-		videoSprite.load(videoName, shouldLoop ? ['input-repeat=65545'] : null);
+		videoSprite.load(this.videoName, shouldLoop ? ['input-repeat=65545'] : null);
 
 		//V-Slice's cutscene captions are timed against the video, not a FlxSound.
 		if(captionFile != null && captionFile.length > 0 && ClientPrefs.data.subtitles)
@@ -81,6 +84,27 @@ class VideoSprite extends FlxSpriteGroup {
 			captions.assignSubtitles(captionFile);
 			add(captions);
 		}
+	}
+
+	/**
+	 * Leaves a full path or a name that already carries a container alone, and
+	 * otherwise asks `Paths.video` which container exists (mp4, webm, mkv).
+	 */
+	static function resolveVideo(name:String):String
+	{
+		if (name == null || name.length < 1)
+			return name;
+
+		var lower:String = name.toLowerCase();
+		for (ext in Paths.VIDEO_EXTS)
+			if (lower.endsWith('.$ext'))
+				return name;
+
+		// a path the caller already built is not a key to look up
+		if (lower.indexOf('/') >= 0 || lower.indexOf('\\') >= 0)
+			return name;
+
+		return Paths.video(name);
 	}
 
 	var alreadyDestroyed:Bool = false;

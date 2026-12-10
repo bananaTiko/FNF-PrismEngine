@@ -12,9 +12,14 @@ class PsychUITab extends FlxSprite
 	public function new(name:String)
 	{
 		super();
-		makeGraphic(1, 1, FlxColor.WHITE);
-		color = FlxColor.BLACK;
-		alpha = 0.6;
+		if(PsychUITheme.DARK)
+			loadGraphic(PsychUITheme.tab(1, 1, false));
+		else
+		{
+			makeGraphic(1, 1, FlxColor.WHITE);
+			color = FlxColor.BLACK;
+			alpha = 0.6;
+		}
 
 		@:bypassAccessor this.name = name;
 		text = new FlxText(0, 0, 100, name);
@@ -61,9 +66,41 @@ class PsychUITab extends FlxSprite
 
 	public function resize(width:Int, height:Int)
 	{
-		setGraphicSize(width, height);
-		updateHitbox();
+		if(PsychUITheme.DARK)
+		{
+			loadGraphic(PsychUITheme.tab(width, height, _darkSelected));
+			updateHitbox();
+		}
+		else
+		{
+			setGraphicSize(width, height);
+			updateHitbox();
+		}
 		text.fieldWidth = width;
+	}
+
+	/**
+	 * Dark skin only: the selected tab uses the lighter atlas strip. The colour
+	 * tint is skipped there, because tinting the grey art makes it muddy.
+	 */
+	var _darkSelected:Bool = false;
+	public var darkSelected(get, set):Bool;
+	function get_darkSelected():Bool
+	{
+		return _darkSelected;
+	}
+	function set_darkSelected(v:Bool):Bool
+	{
+		if(_darkSelected == v && graphic != null)
+			return _darkSelected = v;
+
+		_darkSelected = v;
+		if(PsychUITheme.DARK)
+		{
+			loadGraphic(PsychUITheme.tab(Std.int(Math.max(1, width)), Std.int(Math.max(1, height)), v));
+			updateHitbox();
+		}
+		return v;
 	}
 
 	function set_name(v:String)

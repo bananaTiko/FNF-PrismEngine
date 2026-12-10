@@ -18,6 +18,8 @@ class AchievementsMenuState extends MusicBeatState
 
 	var camFollow:FlxObject;
 
+	var timeNotMoving:Float = 0; // hides the cursor again after a while without movement
+
 	var MAX_PER_ROW:Int = 4;
 
 	override function create()
@@ -147,25 +149,23 @@ class AchievementsMenuState extends MusicBeatState
 	override function update(elapsed:Float) {
 		if(!goingBack && options.length > 1)
 		{
-			var add:Int = 0;
-			if (controls.UI_LEFT_P) add = -1;
-			else if (controls.UI_RIGHT_P) add = 1;
+			if (controls.UI_LEFT_P) changeSelection(-1);
+			else if (controls.UI_RIGHT_P) changeSelection(1);
 
-			if(add != 0)
+			// Mouse: the wheel steps through the grid like UI_LEFT_P/UI_RIGHT_P,
+			// hover moves the selection, and a click on the entry already picked
+			// opens the same reset prompt as ACCEPT.
+			if (FlxG.mouse.wheel != 0)
+				changeSelection(FlxG.mouse.wheel > 0 ? 1 : -1);
+			else if (FlxG.mouse.justMoved || FlxG.mouse.justPressed)
 			{
-				var oldRow:Int = Math.floor(curSelected / MAX_PER_ROW);
-				var rowSize:Int = Std.int(Math.min(MAX_PER_ROW, options.length - oldRow * MAX_PER_ROW));
-				
-				curSelected += add;
-				var curRow:Int = Math.floor(curSelected / MAX_PER_ROW);
-				if(curSelected >= options.length) curRow++;
-
-				if(curRow != oldRow)
+				var hovered:Int = getHoveredOption();
+				if (hovered >= 0)
 				{
-					if(curRow < oldRow) curSelected += rowSize;
-					else curSelected = curSelected -= rowSize;
+					if (hovered != curSelected) setSelection(hovered);
+					else if (FlxG.mouse.justPressed && (options[curSelected].unlocked || options[curSelected].curProgress > 0))
+						openSubState(new ResetAchievementSubstate());
 				}
-				_changeSelection();
 			}
 
 			if(options.length > MAX_PER_ROW)
@@ -201,6 +201,17 @@ class AchievementsMenuState extends MusicBeatState
 			}
 		}
 
+		if (FlxG.mouse.deltaScreenX != 0 || FlxG.mouse.deltaScreenY != 0 || FlxG.mouse.justPressed)
+		{
+			FlxG.mouse.visible = true;
+			timeNotMoving = 0;
+		}
+		else
+		{
+			timeNotMoving += elapsed;
+			if (timeNotMoving > 2) FlxG.mouse.visible = false;
+		}
+
 		if (controls.BACK) {
 			FlxG.sound.play(Paths.sound('cancelMenu'));
 			MusicBeatState.switchState(new MainMenuState());
@@ -210,6 +221,47 @@ class AchievementsMenuState extends MusicBeatState
 	}
 
 	public var barTween:FlxTween = null;
+
+	// One step through the grid, shared by the arrow keys and the mouse wheel.
+	function changeSelection(add:Int):Void
+	{
+		if(options.length < 2 || add == 0 || curSelected < 0 || curSelected >= options.length) return;
+
+		var oldRow:Int = Math.floor(curSelected / MAX_PER_ROW);
+		var rowSize:Int = Std.int(Math.min(MAX_PER_ROW, options.length - oldRow * MAX_PER_ROW));
+
+		curSelected += add;
+		var curRow:Int = Math.floor(curSelected / MAX_PER_ROW);
+		if(curSelected >= options.length) curRow++;
+
+		if(curRow != oldRow)
+		{
+			if(curRow < oldRow) curSelected += rowSize;
+			else curSelected = curSelected -= rowSize;
+		}
+		_changeSelection();
+	}
+
+	// Same result as changeSelection, but for an entry the mouse already named.
+	function setSelection(index:Int):Void
+	{
+		if(index < 0 || index >= options.length || index == curSelected) return;
+		curSelected = index;
+		_changeSelection();
+	}
+
+	// The entry under the cursor, or -1.
+	function getHoveredOption():Int
+	{
+		if(grpOptions == null) return -1;
+		for (spr in grpOptions.members)
+		{
+			if(spr == null || !spr.visible || !spr.alive) continue;
+			if(FlxG.mouse.overlaps(spr)) return spr.ID;
+		}
+		return -1;
+	}
+
 	function _changeSelection()
 	{
 		FlxG.sound.play(Paths.sound('scrollMenu'));

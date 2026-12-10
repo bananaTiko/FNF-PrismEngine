@@ -25,13 +25,21 @@ class PsychUINumericStepper extends PsychUIInputText
 		this.step = step;
 		_updateFilter();
 
-		buttonPlus = new FlxSprite(fieldWidth).loadGraphic(Paths.image('psych-ui/stepper_plus', 'embed'), true, 16, 16);
+		buttonPlus = new FlxSprite(fieldWidth);
+		if(PsychUITheme.DARK)
+			buttonPlus.loadGraphic(PsychUITheme.stepperGraphic(true), true, 16, 16);
+		else
+			buttonPlus.loadGraphic(Paths.image('psych-ui/stepper_plus', 'embed'), true, 16, 16);
 		buttonPlus.animation.add('normal', [0], false);
 		buttonPlus.animation.add('pressed', [1], false);
 		buttonPlus.animation.play('normal');
 		add(buttonPlus);
 		
-		buttonMinus = new FlxSprite(fieldWidth + buttonPlus.width).loadGraphic(Paths.image('psych-ui/stepper_minus', 'embed'), true, 16, 16);
+		buttonMinus = new FlxSprite(fieldWidth + buttonPlus.width);
+		if(PsychUITheme.DARK)
+			buttonMinus.loadGraphic(PsychUITheme.stepperGraphic(false), true, 16, 16);
+		else
+			buttonMinus.loadGraphic(Paths.image('psych-ui/stepper_minus', 'embed'), true, 16, 16);
 		buttonMinus.animation.add('normal', [0], false);
 		buttonMinus.animation.add('pressed', [1], false);
 		buttonMinus.animation.play('normal');
