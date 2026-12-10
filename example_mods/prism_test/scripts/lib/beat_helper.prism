@@ -1,0 +1,9 @@
+# Shared helpers for the prism test scripts.
+# Pulled in with `//@include lib/beat_helper.prism`; the line is replaced by this file's code
+# before the script is parsed, so the functions below are ordinary functions to the caller.
+
+def beatLabel(beat)
+{
+	if (beat % 4 == 0) return 'measure ' + int(beat / 4)
+	return 'beat ' + beat
+}

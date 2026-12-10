@@ -10,7 +10,7 @@ package psychlua;
  *   def name(...)        -> function name(...)
  *   True / False / None  -> true / false / null
  *   and / or / not       -> && / || / !
- *   value is None        -> value == null    (is not None -> != null)
+ *   value is None        -> value == null    (is not None -> != null, and `nil` works too)
  *
  * The rewrite is token based: text inside string literals and existing `//` comments is never
  * touched, so colours like '#FF0000' or the word "nil" inside a string stay as written. A token
@@ -300,13 +300,17 @@ class PrismPreprocessor
 		if(first.word == 'not')
 		{
 			var second = readWord(input, skipSpace(input, first.end, end), end);
-			if(second != null && second.word == 'None') return {text: '!= null', end: second.end};
+			if(second != null && isEmpty(second.word)) return {text: '!= null', end: second.end};
 			return null;
 		}
 
-		if(first.word == 'None') return {text: '== null', end: first.end};
+		if(isEmpty(first.word)) return {text: '== null', end: first.end};
 		return null;
 	}
+
+	/** `None` and `nil` both mean null after an `is`. */
+	static inline function isEmpty(word:String):Bool
+		return word == 'None' || word == 'nil';
 
 	static function skipSpace(input:haxe.io.Bytes, from:Int, end:Int):Int
 	{

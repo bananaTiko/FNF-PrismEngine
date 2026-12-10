@@ -104,6 +104,184 @@ class PrismAPI
 			return out;
 		});
 
+		// --- Song time, so timing code stays short ---
+		define(script, 'songPosition', function():Float return Conductor.songPosition);
+		define(script, 'curStep', function():Int return Std.int(Conductor.getStep(Conductor.songPosition)));
+		define(script, 'curBeat', function():Int return Std.int(Conductor.getBeat(Conductor.songPosition)));
+
+		// --- Maths ---
+		define(script, 'clamp', function(value:Float, min:Float, max:Float):Float
+			return Math.max(min, Math.min(max, value)));
+		define(script, 'lerp', function(from:Float, to:Float, amount:Float):Float
+			return from + (to - from) * amount);
+		define(script, 'sign', function(value:Float):Int
+			return value > 0 ? 1 : (value < 0 ? -1 : 0));
+		define(script, 'random', function(?min:Float = 0, ?max:Float = 1):Float
+			return min + Math.random() * (max - min));
+		define(script, 'randomInt', function(min:Int, max:Int):Int
+			return min + Std.int(Math.random() * (max - min + 1)));
+		define(script, 'choose', function(items:Array<Dynamic>):Dynamic {
+			if(items == null || items.length < 1) return null;
+			return items[Std.int(Math.random() * items.length)];
+		});
+		define(script, 'snap', function(value:Float, step:Float):Float {
+			if(step <= 0) return value;
+			return Math.round(value / step) * step;
+		});
+
+		// --- Collections ---
+		define(script, 'keys', function(map:Dynamic):Array<String> {
+			var out:Array<String> = [];
+			if(map != null)
+				for (key in Reflect.fields(map)) out.push(key);
+			return out;
+		});
+		define(script, 'hasKey', function(map:Dynamic, key:String):Bool
+			return map != null && Reflect.hasField(map, key));
+		define(script, 'join', function(items:Array<Dynamic>, ?separator:String = ', '):String
+			return items == null ? '' : items.join(separator));
+		define(script, 'append', function(items:Array<Dynamic>, value:Dynamic):Dynamic {
+			if(items != null) items.push(value);
+			return value;
+		});
+
+		// --- Text: format('score {0} x{1}', [score, combo]) or format('hi {name}', [player]) ---
+		define(script, 'format', function(text:String, args:Array<Dynamic>):String {
+			if(text == null) return '';
+			if(args == null) args = [];
+
+			var regex:EReg = ~/\{([^}]*)\}/g;
+			var out:String = '';
+			var last:Int = 0;
+			var next:Int = 0;
+
+			while(regex.match(text))
+			{
+				var start:Int = regex.matchedPos().pos;
+				var length:Int = regex.matchedPos().len;
+				out += text.substring(last, start);
+
+				var key:String = regex.matched(1).trim();
+				if(key.length < 1) out += Std.string(args[next++]);
+				else
+				{
+					var index:Null<Int> = Std.parseInt(key);
+					if(index != null) out += (index >= 0 && index < args.length) ? Std.string(args[index]) : '';
+					else out += (args.length > 0 && args[0] != null && Reflect.hasField(args[0], key)) ? Std.string(Reflect.field(args[0], key)) : '';
+				}
+
+				last = start + length;
+			}
+			return out + text.substr(last);
+		});
+
+		// --- Making and placing objects ---
+		define(script, 'sprite', function(?image:String = null, ?x:Float = 0, ?y:Float = 0) {
+			var result:flixel.FlxSprite = new flixel.FlxSprite(x, y);
+			if(image != null && image.length > 0)
+			{
+				try result.loadGraphic(Paths.image(image))
+				catch(e:Dynamic) result.makeGraphic(1, 1, FlxColor.WHITE);
+			}
+			else result.makeGraphic(1, 1, FlxColor.WHITE);
+			return result;
+		});
+		define(script, 'text', function(content:String, ?x:Float = 0, ?y:Float = 0, ?size:Int = 16) {
+			return new flixel.text.FlxText(x, y, 0, content, size);
+		});
+		define(script, 'add', function(obj:Dynamic):Dynamic {
+			var state:flixel.FlxState = FlxG.state;
+			if(state != null && obj != null) state.add(cast obj);
+			return obj;
+		});
+		define(script, 'remove', function(obj:Dynamic):Dynamic {
+			var state:flixel.FlxState = FlxG.state;
+			if(state == null || obj == null) return null;
+			return state.remove(cast(obj, flixel.FlxBasic), true);
+		});
+
+		// --- Camera ---
+		define(script, 'shake', function(?intensity:Float = 0.05, ?duration:Float = 0.5) {
+			if(FlxG.camera != null) FlxG.camera.shake(intensity, duration);
+		});
+		define(script, 'flash', function(?color:Int = FlxColor.WHITE, ?duration:Float = 1) {
+			if(FlxG.camera != null) FlxG.camera.flash(color, duration);
+		});
+
+		// --- Tweens: tween(sprite, {alpha: 0}, 0.5, 'quadInOut', function() print('done')) ---
+		define(script, 'tween', function(target:Dynamic, properties:Dynamic, time:Float, ?ease:Dynamic = null, ?onComplete:Void->Void = null) {
+			var options:Dynamic = {};
+			if(ease != null)
+			{
+				var found:Dynamic = Std.isOfType(ease, String) ? Reflect.field(flixel.tweens.FlxEase, ease) : ease;
+				if(found != null) options.ease = found;
+			}
+			if(onComplete != null) options.onComplete = function(_:Dynamic) onComplete();
+			return flixel.tweens.FlxTween.tween(target, properties, time, options);
+		});
+		define(script, 'cancelTweens', function(target:Dynamic) {
+			if(target != null) flixel.tweens.FlxTween.cancelTweensOf(target);
+		});
+
+		// --- Local events: one script can talk to its own parts ---
+		var listeners:Map<String, Array<Dynamic>> = new Map();
+
+		function addListener(name:String, callback:Dynamic):Bool
+		{
+			if(name == null || callback == null) return false;
+			var list:Array<Dynamic> = listeners.get(name);
+			if(list == null)
+			{
+				list = [];
+				listeners.set(name, list);
+			}
+			list.push(callback);
+			return true;
+		}
+
+		function removeListener(name:String, callback:Dynamic):Bool
+		{
+			var list:Array<Dynamic> = listeners.get(name);
+			if(list == null) return false;
+
+			var removed:Bool = list.remove(callback);
+			if(list.length < 1) listeners.remove(name);
+			return removed;
+		}
+
+		define(script, 'on', function(name:String, callback:Dynamic):Bool return addListener(name, callback));
+		define(script, 'once', function(name:String, callback:Dynamic):Bool {
+			if(name == null || callback == null) return false;
+
+			var wrapper:Dynamic = null;
+			wrapper = function(data:Dynamic) {
+				removeListener(name, wrapper);
+				try Reflect.callMethod(null, callback, [data])
+				catch(e:Dynamic) Reflect.callMethod(null, callback, []);
+			};
+			return addListener(name, wrapper);
+		});
+		define(script, 'off', function(name:String):Bool return listeners.remove(name));
+		define(script, 'emit', function(name:String, ?data:Dynamic):Int {
+			var list:Array<Dynamic> = listeners.get(name);
+			if(list == null) return 0;
+
+			var count:Int = 0;
+			for (callback in list.copy())
+			{
+				try {
+					Reflect.callMethod(null, callback, [data]);
+					count++;
+				} catch(e:Dynamic) {
+					try {
+						Reflect.callMethod(null, callback, []);
+						count++;
+					} catch(e2:Dynamic) trace('prism: listener for $name failed: $e2');
+				}
+			}
+			return count;
+		});
+
 		// --- Stop constants, same values the Lua side uses ---
 		define(script, 'Function_Continue', LuaUtils.Function_Continue);
 		define(script, 'Function_Stop', LuaUtils.Function_Stop);

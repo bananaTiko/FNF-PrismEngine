@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `//@include` and `//@libs` for `.prism` files. `//@include helpers/common.prism` replaces that
+  line with the other file's code before the script is parsed, so several scripts can share one
+  set of helpers. The path is relative to the script, each file is pasted once, and a loop or a
+  missing file prints a comment instead of stopping the song. `//@libs codename, vslice` turns
+  script packs on in `preset()`, so the body can call them without a `useLib` line.
+- More `.prism` globals: `songPosition`/`curStep`/`curBeat` for timing, `clamp`, `lerp`, `sign`,
+  `random`, `randomInt`, `choose` and `snap` for maths, `keys`, `hasKey`, `join`, `append` and
+  `format` for data, `sprite`, `text`, `add` and `remove` for objects, `shake` and `flash` for the
+  camera, `tween` and `cancelTweens` for motion, and a per-script event bus with `on`, `once`,
+  `off` and `emit`. Ease names in `tween` are `FlxEase` field names.
 - Opt-in script function packs from other engines (`psychlua/ScriptLibs`). A script turns one on
   with `useLib('codename')` or `useLib('vslice')` in Lua, HScript or a `.prism` file, and that
   line adds the pack's globals for that script only. `hasLib`, `getLibs`, `listLibs` and

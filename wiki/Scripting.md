@@ -40,16 +40,22 @@ function onCreate()
 
 A working example is `example_mods/prism_test/scripts/prism_test.prism`.
 
-### Load order
+### Header
 
-Two header comments control ordering, anywhere in the file:
+Comments anywhere in the file set load order and pull in shared code:
 
 ```
-//@priority 10            # higher runs first
-//@requires other.prism   # this script loads after other.prism
+//@priority 10                    # higher runs first
+//@requires other.prism           # this script loads after other.prism
+//@libs codename, vslice          # turn script packs on before the body runs
+//@include helpers/common.prism   # paste that file's code in here
 ```
 
 Use `//@requires` rather than relying on file names when one script depends on another having set something up.
+
+`//@include` is a paste, not a load: the line becomes the other file's code before parsing. The path is relative to the script that asks for it, each file is pasted once per script, and a loop or a missing file writes a comment in its place. Keep shared helpers in a subfolder such as `scripts/lib/`: the engine only runs files at the top of `scripts/`.
+
+`.prism` scripts also get helpers that HScript alone does not have: `songPosition()`, `clamp`, `lerp`, `random`, `choose`, `sprite`, `text`, `tween`, `shake`, `flash`, `format`, and a per-script `on`/`emit` event bus. `docs/scripts/TemplateScript.prism` lists them all.
 
 ## `.hx` scripts
 

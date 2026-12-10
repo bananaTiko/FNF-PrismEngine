@@ -1,4 +1,6 @@
 //@priority 5
+//@libs vslice
+//@include lib/beat_helper.prism
 # Prism test script
 # Runs in every song while the "prism_test" mod is enabled.
 # Python-style lines work: # comments, local, nil. Haxe #if/#end still behaves normally.
@@ -24,8 +26,15 @@ function onCreate()
 	})
 
 	setInterval('beatlog', 4000, function() {
-		print('4 seconds passed, beat ' + Conductor.curBeat)
+		print('4 seconds passed, ' + beatLabel(Conductor.curBeat))
 	})
+
+	# //@libs vslice turned the V-Slice pack on before this ran
+	print('current beat from vslice: ' + getCurrentBeat())
+
+	# A script can talk to its own parts with on/emit
+	on('party', function(data) print('party at ' + data.beat))
+	emit('party', {beat: Conductor.curBeat})
 }
 
 function onBeatHit()

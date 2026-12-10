@@ -60,14 +60,15 @@ namespace prism
 		{
 			std::string second;
 			size_t secondEnd = 0;
-			if (!readWord(s, skipSpace(s, end), second, secondEnd) || second != "None") return false;
+			if (!readWord(s, skipSpace(s, end), second, secondEnd)) return false;
+			if (second != "None" && second != "nil") return false;
 
 			text = "!= null";
 			end = secondEnd;
 			return true;
 		}
 
-		if (word == "None") { text = "== null"; return true; }
+		if (word == "None" || word == "nil") { text = "== null"; return true; }
 		return false;
 	}
 

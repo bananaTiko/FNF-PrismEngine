@@ -12,7 +12,7 @@
 //   def setup(a, b)      becomes function setup(a, b)
 //   True / False / None  become true / false / null
 //   and / or / not       become && / || / !
-//   x is None            becomes x == null   (x is not None becomes x != null)
+//   x is None            becomes x == null   (x is not None becomes x != null, x is nil too)
 //   string literals and existing // comments are never rewritten
 //   after a dot these stay member names, and the console warns about them
 //
@@ -23,6 +23,15 @@
 // Header, anywhere in the file:
 //   //@priority 10        scripts run in ascending priority (default 0)
 //   //@requires other.prism, common/helpers.lua
+//   //@libs codename, vslice
+//   //@include lib/math.prism
+//
+//   //@libs turns script packs on before the body runs, so further down you can just call them.
+//   //@include is not a read: that line is replaced by the other file's code before parsing, so a
+//   folder of helpers can be shared by many scripts. Paths are relative to this script. Each file
+//   is pasted once, and a loop is reported in the console instead of recursing.
+
+//@include lib/beat_helper.prism
 
 function onCreate()
 {
@@ -31,12 +40,13 @@ function onCreate()
 
 	var dad = object('dad');
 	print('created prism script: ' + getScriptName());
+	print(beatLabel(Conductor.curBeat));        // from the included file
 }
 
 function onScriptEvent(name, data)
 {
 	// Fired by another script calling dispatchEvent('name', data)
-	if (name == 'flash') FlxG.camera.flash(0xFFFFFFFF, 0.4);
+	if (name == 'flash') flash(FlxColor.WHITE, 0.4);
 }
 
 function onUpdate(elapsed)
@@ -66,5 +76,23 @@ function onUpdate(elapsed)
 //   print(value) / len(value) / str(value) / int(value) / float(value) / range(n)
 //   MathUtils, Function_Continue, Function_Stop, Function_StopLua, Function_StopAll
 //
+// Song time:      songPosition()        milliseconds into the song
+//                 curStep() / curBeat() whole steps and beats
+// Maths:          clamp(v, min, max)    lerp(from, to, t)     sign(v)
+//                 random([min, max])    randomInt(min, max)   choose(array)
+//                 snap(v, step)         round v to a multiple
+// Collections:    keys(map)             hasKey(map, key)
+//                 join(array[, sep])    append(array, value)
+// Text:           format('score {0} x{1}', [score, combo])
+//                 format('hi {name}', [player])    reads a field of the first argument
+// Objects:        sprite([image, x, y])  text(content[, x, y, size])
+//                 add(obj)               remove(obj)     into the current state
+// Camera:         shake([intensity, duration])            flash([color, duration])
+// Tweens:         tween(obj, {alpha: 0}, 0.5, 'quadInOut', function() print('done'))
+//                 cancelTweens(obj)      ease names are FlxEase fields
+// Events:         on(name, fn) / once(name, fn) / off(name) / emit(name[, data])
+//                 local to this script: good for splitting long scripts into parts
+//
 // And everything HScript already gives you: FlxG, PlayState, Paths, ClientPrefs, Conductor,
 // Character, Note, FlxSprite, FlxTween, FlxTimer, ShaderFilter, addHaxeLibrary, ...
+// Packs from other engines: useLib('codename') / useLib('vslice'), or the //@libs header.
