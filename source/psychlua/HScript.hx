@@ -37,6 +37,26 @@ class HScript extends Iris
 	public var scriptTimers:ScriptTimers = new ScriptTimers();
 	/** Scripts this one expects to exist, from `//@requires`. */
 	public var requires:Array<String> = [];
+	/** Function packs from other engines this script turned on, from `useLib`. */
+	public var scriptLibs:Array<String> = [];
+
+	/**
+	 * Adds one of `ScriptLibs.NAMES` (`codename`, `vslice`) to this script. Unknown names return
+	 * false. Calling it twice is harmless.
+	 */
+	public function useLib(name:String):Bool
+	{
+		var key:String = ScriptLibs.normalize(name);
+		if (key == null) return false;
+		if (scriptLibs.contains(key)) return true;
+		if (!ScriptLibs.apply(this, key)) return false;
+
+		scriptLibs.push(key);
+		return true;
+	}
+
+	public function hasLib(name:String):Bool
+		return scriptLibs.contains(ScriptLibs.normalize(name));
 
 	/** Adds a global usable from the script. Used by PrismAPI. */
 	public function defineGlobal(name:String, value:Dynamic):Void
@@ -377,6 +397,13 @@ class HScript extends Iris
 		set('Function_StopLua', LuaUtils.Function_StopLua); //doesnt do much cuz HScript has a lower priority than Lua
 		set('Function_StopHScript', LuaUtils.Function_StopHScript);
 		set('Function_StopAll', LuaUtils.Function_StopAll);
+
+		// Opt-in function packs from other engines: useLib('codename')
+		set('useLib', function(name:String):Bool return useLib(name));
+		set('hasLib', function(name:String):Bool return hasLib(name));
+		set('getLibs', function():Array<String> return scriptLibs.copy());
+		set('listLibs', function():Array<String> return ScriptLibs.NAMES.copy());
+		set('libDescription', function(name:String):String return ScriptLibs.describe(name));
 	}
 
 	#if LUA_ALLOWED

@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Opt-in script function packs from other engines (`psychlua/ScriptLibs`). A script turns one on
+  with `useLib('codename')` or `useLib('vslice')` in Lua, HScript or a `.prism` file, and that
+  line adds the pack's globals for that script only. `hasLib`, `getLibs`, `listLibs` and
+  `libDescription` report what is on. A pack never replaces a name the engine already has.
 - Pluggable scoring: `backend/scoring/` holds Psych, Wife3, osu!mania and V-Slice rules behind one
   `ScoreSystem` interface, and the new `Score System:` row in Gameplay picks one. Psych is the
   default and keeps the exact maths this engine shipped, so an untouched save plays the same. The

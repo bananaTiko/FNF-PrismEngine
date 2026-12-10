@@ -56,6 +56,8 @@ class FunkinLua {
 	/** Scripts this one expects to exist, from `--@requires`. */
 	public var requires:Array<String> = [];
 	public var scriptTimers:ScriptTimers = new ScriptTimers();
+	/** Function packs from other engines this script turned on, from `useLib`. */
+	public var scriptLibs:Array<String> = [];
 
 	#if HSCRIPT_ALLOWED
 	public var hscript:HScript = null;
@@ -226,6 +228,13 @@ class FunkinLua {
 
 			return runningScripts;
 		});
+
+		// Opt-in function packs from other engines: useLib('codename'), useLib('vslice')
+		Lua_helper.add_callback(lua, "useLib", function(name:String):Bool return useLib(name));
+		Lua_helper.add_callback(lua, "hasLib", function(name:String):Bool return hasLib(name));
+		Lua_helper.add_callback(lua, "getLibs", function():Array<String> return scriptLibs.copy());
+		Lua_helper.add_callback(lua, "listLibs", function():Array<String> return ScriptLibs.NAMES.copy());
+		Lua_helper.add_callback(lua, "libDescription", function(name:String):String return ScriptLibs.describe(name));
 
 		// Adds the ABot/Nene speaker stage to the current stage, for modded stages that want it
 		addLocalCallback("markAsPicoCapable", function(?forceABot:Bool = false) {
@@ -1891,6 +1900,28 @@ class FunkinLua {
 		return v;
 		return null;
 	}
+
+	/**
+	 * Adds one of `ScriptLibs.NAMES` (`codename`, `vslice`) to this script. A name the Lua API
+	 * already has stays as the engine wrote it. Returns false for an unknown pack name.
+	 */
+	public function useLib(name:String):Bool
+	{
+		var key:String = ScriptLibs.normalize(name);
+		if (key == null)
+		{
+			luaTrace('useLib: no pack named "$name", known packs: ${ScriptLibs.list()}', false, true);
+			return false;
+		}
+		if (scriptLibs.contains(key)) return true;
+		if (!ScriptLibs.applyLua(this, key)) return false;
+
+		scriptLibs.push(key);
+		return true;
+	}
+
+	public function hasLib(name:String):Bool
+		return scriptLibs.contains(ScriptLibs.normalize(name));
 
 	public function addLocalCallback(name:String, myFunction:Dynamic)
 	{
