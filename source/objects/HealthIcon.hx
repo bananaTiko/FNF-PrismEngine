@@ -143,6 +143,11 @@ class HealthIcon extends FlxSprite
 				value = FlxMath.lerp(1, value, Math.exp(-elapsed * 9 * rate));
 		}
 
+		//The exponential lerp never lands on exactly 1, so snap the last 0.2% in the two
+		//plain modes. Without it the icon kept rebuilding its hitbox every frame for the
+		//rest of the song. Spring decides for itself, since it has to keep its momentum.
+		if (mode != 'Spring' && Math.abs(value - 1) < 0.002) value = 1;
+
 		scale.set(value, value);
 		updateHitbox();
 	}
