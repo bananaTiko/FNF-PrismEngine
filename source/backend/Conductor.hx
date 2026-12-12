@@ -39,13 +39,14 @@ class Conductor
 		return lastChange.stepCrochet*4;
 	}
 
+	//The "before the first change" event is reused, not copied: `updateCurStep` asks for it
+	//once per frame, and the event used to be allocated on every call. Callers only read it.
+	static var firstChange:BPMChangeEvent = {stepTime: 0, songTime: 0, bpm: 100, stepCrochet: 25};
+
 	public static function getBPMFromSeconds(time:Float){
-		var lastChange:BPMChangeEvent = {
-			stepTime: 0,
-			songTime: 0,
-			bpm: bpm,
-			stepCrochet: stepCrochet
-		}
+		var lastChange:BPMChangeEvent = firstChange;
+		lastChange.bpm = bpm;
+		lastChange.stepCrochet = stepCrochet;
 		for (i in 0...Conductor.bpmChangeMap.length)
 		{
 			if (time >= Conductor.bpmChangeMap[i].songTime)
@@ -56,12 +57,9 @@ class Conductor
 	}
 
 	public static function getBPMFromStep(step:Float){
-		var lastChange:BPMChangeEvent = {
-			stepTime: 0,
-			songTime: 0,
-			bpm: bpm,
-			stepCrochet: stepCrochet
-		}
+		var lastChange:BPMChangeEvent = firstChange;
+		lastChange.bpm = bpm;
+		lastChange.stepCrochet = stepCrochet;
 		for (i in 0...Conductor.bpmChangeMap.length)
 		{
 			if (Conductor.bpmChangeMap[i].stepTime<=step)
