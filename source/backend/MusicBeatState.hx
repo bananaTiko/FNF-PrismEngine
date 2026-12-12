@@ -247,9 +247,13 @@ class MusicBeatState extends FlxState
 		if(FlxG.save.data != null && FlxG.save.data.fullscreen != FlxG.fullscreen)
 			FlxG.save.data.fullscreen = FlxG.fullscreen;
 		
-		stagesFunc(function(stage:BaseStage) {
-			stage.update(elapsed);
-		});
+		//Same walk and filter as stagesFunc, without building a closure every frame.
+		for (i in 0...stages.length)
+		{
+			var stage:BaseStage = stages[i];
+			if(stage != null && stage.exists && stage.active)
+				stage.update(elapsed);
+		}
 
 		super.update(elapsed);
 	}
