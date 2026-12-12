@@ -98,7 +98,8 @@ class SchoolEvilErect extends BaseStage
 		switch (eventName)
 		{
 			case "Trigger BG Ghouls":
-				if (!VsliceOptions.LOW_QUALITY)
+				//the sprite only exists when the event was pushed first, and a script can fire it without that
+				if (!VsliceOptions.LOW_QUALITY && bgGhouls != null)
 				{
 					bgGhouls.dance(true);
 					bgGhouls.visible = true;

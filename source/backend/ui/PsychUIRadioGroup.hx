@@ -194,6 +194,7 @@ class PsychUIRadioGroup extends FlxSpriteGroup
 
 	function set_labels(v:Array<String>)
 	{
+		if(v == null) v = [];
 		labels = v;
 		updateRadioItems();
 		set_checked(checked);
@@ -283,7 +284,8 @@ class PsychUIRadioGroup extends FlxSpriteGroup
 		for (num => radio in radios)
 		{
 			radio.visible = radio.active = (num < labels.length || labels.length > maxItems);
-			radio.label = labels[num + curScroll] != null ? labels[num + curScroll] : '';
+			var labelIndex:Int = num + curScroll;
+			radio.label = (labelIndex > -1 && labelIndex < labels.length) ? labels[labelIndex] : '';
 			if(!stackHorizontal)
 			{
 				radio.x = x;

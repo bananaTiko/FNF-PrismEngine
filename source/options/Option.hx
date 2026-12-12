@@ -67,7 +67,7 @@ class Option
 				scrollSpeed = 0.5;
 				decimals = 2;
 			case STRING:
-				if(options.length > 0)
+				if(options != null && options.length > 0)
 					defaultValue = options[0];
 				if(defaultValue == null)
 					defaultValue = '';
@@ -105,7 +105,11 @@ class Option
 	dynamic public function getValue():Dynamic
 	{
 		var value = Reflect.getProperty(ClientPrefs.data, variable);
-		if(type == KEYBIND) return !Controls.instance.controllerMode ? value.keyboard : value.gamepad;
+		if(type == KEYBIND)
+		{
+			if(value == null) return 'NONE'; //a save with no key learned for this bind yet
+			return !Controls.instance.controllerMode ? value.keyboard : value.gamepad;
+		}
 		return value;
 	}
 
@@ -114,6 +118,11 @@ class Option
 		if(type == KEYBIND)
 		{
 			var keys = Reflect.getProperty(ClientPrefs.data, variable);
+			if(keys == null)
+			{
+				keys = {gamepad: 'NONE', keyboard: 'NONE'};
+				Reflect.setProperty(ClientPrefs.data, variable, keys);
+			}
 			if(!Controls.instance.controllerMode) keys.keyboard = value;
 			else keys.gamepad = value;
 			return value;

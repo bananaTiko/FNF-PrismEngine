@@ -105,11 +105,20 @@ class BaseStage extends FlxBasic
 	function remove(object:FlxBasic, splice:Bool = false) return FlxG.state.remove(object, splice);
 	function insert(position:Int, object:FlxBasic) return FlxG.state.insert(position, object);
 	
-	public function addBehindGF(obj:FlxBasic) return insert(members.indexOf(game.gfGroup), obj);
-	public function addBehindBF(obj:FlxBasic) return insert(members.indexOf(game.boyfriendGroup), obj);
-	public function addBehindDad(obj:FlxBasic) return insert(members.indexOf(game.dadGroup), obj);
+	public function addBehindGF(obj:FlxBasic) return insertAtAnchor(game.gfGroup, obj);
+	public function addBehindBF(obj:FlxBasic) return insertAtAnchor(game.boyfriendGroup, obj);
+	public function addBehindDad(obj:FlxBasic) return insertAtAnchor(game.dadGroup, obj);
+	function insertAtAnchor(anchor:FlxBasic, obj:FlxBasic)
+	{
+		var index:Int = members.indexOf(anchor);
+		// the group may not be on the state at all (a stage drawn over a plain state), and
+		// insert(-1) throws, so fall back to the end of the list
+		if(index < 0) index = members.length;
+		return insert(index, obj);
+	}
 	public function setDefaultGF(name:String) //Fix for the Chart Editor on Base Game stages
 	{
+		if(PlayState.SONG == null) return;
 		var gfVersion:String = PlayState.SONG.gfVersion;
 		if(gfVersion == null || gfVersion.length < 1)
 		{

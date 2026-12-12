@@ -92,6 +92,10 @@ class SserafimShader extends ErrorHandledShader
 	function set_pulseLightStrength(val:Float):Float
 	{
 		pulseLightStrength = val;
+		// V-Slice writes the strength to the shader here. Without it the uniform stayed 0, so the
+		// shader's combinedAlpha (truckStrength + pulseStrength) ignored the light behind the truck
+		// and the stage never brightened the way it does in V-Slice.
+		pulseStrength.value = [val];
 		updatePulseColor();
 		return val;
 	}

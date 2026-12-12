@@ -215,8 +215,9 @@ namespace prism
 
 			if (c == 35 || (c == 47 && i + 1 < in.size() && in[i + 1] == 47))
 			{
+				//The newline that ends the comment is counted by the loop itself, so this
+				//branch must not count it too, or every later error reports a line too high.
 				while (i < in.size() && in[i] != 10) i++;
-				line++;
 				continue;
 			}
 

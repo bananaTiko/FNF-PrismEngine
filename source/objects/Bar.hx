@@ -27,8 +27,9 @@ class Bar extends FlxSpriteGroup
 		
 		bg = new FlxSprite().loadGraphic(Paths.image(image));
 		bg.antialiasing = ClientPrefs.data.antialiasing;
-		barWidth = Std.int(bg.width - 6);
-		barHeight = Std.int(bg.height - 6);
+		//A missing bar image leaves a 0x0 sprite, and a negative width breaks the clip rect
+		barWidth = Std.int(Math.max(0, bg.width - 6));
+		barHeight = Std.int(Math.max(0, bg.height - 6));
 
 		leftBar = new FlxSprite().makeGraphic(Std.int(bg.width), Std.int(bg.height), FlxColor.WHITE);
 		//leftBar.color = FlxColor.WHITE;
@@ -54,8 +55,13 @@ class Bar extends FlxSpriteGroup
 
 		if(valueFunction != null)
 		{
-			var value:Null<Float> = FlxMath.remapToRange(FlxMath.bound(valueFunction(), bounds.min, bounds.max), bounds.min, bounds.max, 0, 100);
-			percent = (value != null ? value : 0);
+			//remapToRange divides by (max - min), so an empty range made percent NaN and the bar vanish
+			if(bounds.max <= bounds.min) percent = 0;
+			else
+			{
+				var value:Null<Float> = FlxMath.remapToRange(FlxMath.bound(valueFunction(), bounds.min, bounds.max), bounds.min, bounds.max, 0, 100);
+				percent = (value != null && !Math.isNaN(value)) ? value : 0;
+			}
 		}
 		else percent = 0;
 		super.update(elapsed);

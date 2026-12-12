@@ -37,7 +37,7 @@ class SserafimLipSync extends FlxAtlasSprite
 
 		// Miss poses fall back to the idle numbers, like the character script's own switch does.
 		var lip:Array<Float> = (anim != null && offsets.exists(anim)) ? offsets.get(anim) : offsets.get('idle');
-		if (lip == null) return;
+		if (lip == null || lip.length < 3) return;
 
 		x = lip[0];
 		y = lip[1];
@@ -48,6 +48,8 @@ class SserafimLipSync extends FlxAtlasSprite
 	public function advance():Void
 	{
 		if (anim == null || anim.curInstance == null || anim.curSymbol == null) return;
-		anim.curFrame = singing ? Std.int(Conductor.songPosition / 1000 * 24) - 1 : 0;
+		//the song clock starts at 0, which would ask for frame -1
+		var frame:Int = singing ? Std.int(Conductor.songPosition / 1000 * 24) - 1 : 0;
+		anim.curFrame = frame < 0 ? 0 : frame;
 	}
 }

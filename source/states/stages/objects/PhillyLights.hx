@@ -80,6 +80,8 @@ class PhillyLights extends BaseStage
 		switch (eventName)
 		{
 			case "Philly Glow":
+				//the sprites are made by eventPushed, and script events can arrive without it
+				if (phillyGlowGradient == null || phillyLightsColors.length < 1) return;
 				if (flValue1 == null || flValue1 <= 0) flValue1 = 0;
 				var lightId:Int = Math.round(flValue1);
 
@@ -156,6 +158,9 @@ class PhillyLights extends BaseStage
 						{
 							var particlesNum:Int = FlxG.random.int(8, 12);
 							var width:Float = (2000 / particlesNum);
+							//"spawn particles" before "turn on" leaves curLightEvent at -1
+							if (curLightEvent < 0 || curLightEvent >= phillyLightsColors.length)
+								curLightEvent = FlxG.random.int(0, phillyLightsColors.length - 1);
 							var color:FlxColor = phillyLightsColors[curLightEvent];
 							for (j in 0...3)
 							{

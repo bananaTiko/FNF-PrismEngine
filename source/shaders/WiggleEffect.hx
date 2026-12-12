@@ -3,14 +3,9 @@ package shaders;
 // STOLEN FROM HAXEFLIXEL DEMO LOL
 import flixel.system.FlxAssets.FlxShader;
 
-enum WiggleEffectType
-{
-	DREAMY;
-	WAVY;
-	HEAT_WAVE_HORIZONTAL;
-	HEAT_WAVE_VERTICAL;
-	FLAG;
-}
+// The enum lives in WiggleEffectRuntime.hx. A second copy here made two modules of this package
+// declare the same type, which the compiler refuses as soon as both are reachable.
+import shaders.WiggleEffectRuntime.WiggleEffectType;
 
 class WiggleEffect
 {

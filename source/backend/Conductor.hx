@@ -98,12 +98,16 @@ class Conductor
 	public static function mapBPMChanges(song:SwagSong)
 	{
 		bpmChangeMap = [];
+		if(song == null || song.notes == null) return; // nothing to map yet
 
 		var curBPM:Float = song.bpm;
 		var totalSteps:Int = 0;
 		var totalPos:Float = 0;
 		for (i in 0...song.notes.length)
 		{
+			// charts can carry empty sections, MusicBeatState skips them too
+			if(song.notes[i] == null) continue;
+
 			if(song.notes[i].changeBPM && song.notes[i].bpm != curBPM)
 			{
 				curBPM = song.notes[i].bpm;

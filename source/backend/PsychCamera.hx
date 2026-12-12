@@ -88,10 +88,25 @@ class PsychCamera extends FlxCamera
 		var colorblindMode:String = ClientPrefs.data.colorblind;
 		var colorblindStrength:Float = ClientPrefs.data.colorblindStrength;
 
-		if (filtersApplied && base == appliedFilters && baseLength == appliedFiltersLength
+		var unchanged:Bool = filtersApplied && base == appliedFilters && baseLength == appliedFiltersLength
 			&& filtersEnabled == appliedFiltersEnabled && colorblindMode == appliedColorblind
-			&& colorblindStrength == appliedColorblindStrength)
-			return;
+			&& colorblindStrength == appliedColorblindStrength;
+
+		//The array can stay the same object while one slot is replaced, for example when a
+		//script swaps a stage's shader, so the entries are compared as well.
+		if (unchanged && base != null)
+		{
+			for (i in 0...baseLength)
+			{
+				if (base[i] != appliedFilters[i])
+				{
+					unchanged = false;
+					break;
+				}
+			}
+		}
+
+		if (unchanged) return;
 
 		filtersApplied = true;
 		appliedFilters = base;

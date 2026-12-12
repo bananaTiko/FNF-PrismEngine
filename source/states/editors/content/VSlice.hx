@@ -92,9 +92,12 @@ class VSlice
 	{
 		var songDifficulties:Map<String, SwagSong> = [];
 		var timeChanges:Array<VSliceTimeChange> = cast metadata.timeChanges;
+		if(timeChanges == null || timeChanges.length < 1)
+			timeChanges = [{t: 0, bpm: 100}]; //A chart without a time change has no BPM at all
 		timeChanges.sort(sortByTime);
 		
 		var songBpm:Float = timeChanges[0].bpm;
+		if(!(songBpm > 0)) songBpm = 100; //A zero or negative BPM would hang the section loops below
 		timeChanges.shift();
 
 		var stage:String = metadata.playData.stage;
@@ -123,9 +126,11 @@ class VSlice
 
 			notesMap.set(diff, notes);
 
-			var lastNote:Dynamic = notes[notes.length - 1];
-			if(notes.length > 0 && lastNote.t > lastNoteTime)
-				lastNoteTime = lastNote.t;
+			if(notes.length > 0)
+			{
+				var lastNote:VSliceNote = notes[notes.length - 1];
+				if(lastNote.t > lastNoteTime) lastNoteTime = lastNote.t;
+			}
 		}
 
 		var sectionMustHits:Array<Bool> = [];
@@ -175,6 +180,7 @@ class VSlice
 					}
 					sectionMustHits.push(lastMustHit);
 					sectionTime = Conductor.calculateCrochet(bpm) * 4;
+					if(!(sectionTime > 0)) sectionTime = 1; //Always move forward, or this loop never ends
 					time += sectionTime;
 				}
 			}
@@ -198,6 +204,7 @@ class VSlice
 				}
 			}
 			sectionTime = Conductor.calculateCrochet(bpm) * 4;
+			if(!(sectionTime > 0)) sectionTime = 1; //Always move forward, or this loop never ends
 			sectionTimes.push(time);
 			time += sectionTime;
 
@@ -392,7 +399,7 @@ class VSlice
 		var notesMap:Map<String, Array<VSliceNote>> = [];
 		if(difficultyName == null) //Fill all difficulties to attempt to prevent the song from not showing up on Base Game
 		{
-			var diffs:Array<String> = Difficulty.list.copy();
+			diffs = Difficulty.list.copy();
 			for (num => diff in diffs)
 			{
 				diffs[num] = diff = Paths.formatToSongPath(diff);
@@ -405,6 +412,7 @@ class VSlice
 			var diff:String = Difficulty.getString(false);
 			if(diff == null) diff = Difficulty.getDefault();
 			diff = Paths.formatToSongPath(diff);
+			diffs = [diff];
 			
 			scrollSpeed.set(diff, songData.speed);
 			notesMap.set(diff, notes);

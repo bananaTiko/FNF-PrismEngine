@@ -220,7 +220,13 @@ class Mods
 			fileStr += values[0] + '|' + (values[1] ? '1' : '0');
 		}
 
-		File.saveContent('modsList.txt', fileStr);
+		//A read-only install folder makes the save fail. The list is already built in memory,
+		//so keep it and mark the scan done instead of rebuilding and retrying on every call.
+		try {
+			File.saveContent('modsList.txt', fileStr);
+		} catch(e:Dynamic) {
+			trace('Could not save modsList.txt: $e');
+		}
 		updatedOnState = true;
 		//trace('Saved modsList.txt');
 		#end
@@ -232,7 +238,8 @@ class Mods
 		
 		#if MODS_ALLOWED
 		var list:Array<String> = Mods.parseList().enabled;
-		if(list != null && list[0] != null)
+		//An empty list must not be indexed, which threw before any mod was enabled.
+		if(list != null && list.length > 0)
 			Mods.currentModDirectory = list[0];
 		#end
 	}

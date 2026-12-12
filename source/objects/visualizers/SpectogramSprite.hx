@@ -85,8 +85,12 @@ class SpectogramSprite extends FlxSpriteGroup
 
 	override function destroy():Void
 	{
-		spectrum.destroy();
+		//The points come out of FlxPoint's pool, so hand them back instead of just dropping them
+		for (point in points)
+			if (point != null) point.put();
 		points = [];
+
+		spectrum.destroy();
 		super.destroy();
 	}
 }

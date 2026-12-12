@@ -30,6 +30,8 @@ class PsychJsonPrinter extends JsonPrinter
 		addChar('{'.code);
 		var len = fields.length;
 		var last = len - 1;
+		//A function field is skipped below, so it must not count as the last one (breaks the indent)
+		while (last >= 0 && Reflect.isFunction(Reflect.field(v, fields[last]))) last--;
 
 		var hasArrayInsideIt:Bool = false;
 		if(_singleLineCheckNext)

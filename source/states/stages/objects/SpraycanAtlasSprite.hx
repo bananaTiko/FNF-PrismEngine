@@ -70,6 +70,8 @@ class SpraycanAtlasSprite extends FlxSpriteGroup
 	public function playCanShot():Void
 	{
 		playAnimation('Can Shot');
+		//the "Hit Pico" animation hides the can, so show it again on every throw
+		canAtlas.visible = canAtlas.active = true;
 		currentState = SHOT;
 	}
 

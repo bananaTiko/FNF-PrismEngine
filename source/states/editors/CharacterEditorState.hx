@@ -528,7 +528,8 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 
 			var lastAnim:String = (character.animationsArray[curAnim] != null) ? character.animationsArray[curAnim].anim : '';
 			var lastOffsets:Array<Int> = [0, 0];
-			for (anim in character.animationsArray)
+			//Iterates on a copy: removing from the array it walks made it skip the next animation
+			for (anim in character.animationsArray.copy())
 				if(animationInputText.text == anim.anim) {
 					lastOffsets = anim.offsets;
 					if(character.hasAnimation(animationInputText.text))
@@ -1170,8 +1171,10 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 
 	inline function updateCharacterPositions()
 	{
-		if((character != null && !character.isPlayer) || (character == null && predictCharacterIsNotPlayer(_char))) character.setPosition(dadPosition.x, dadPosition.y);
-		else character.setPosition(bfPosition.x, bfPosition.y);
+		if(character == null) return; //The second branch used to fail on a null character
+
+		if(character.isPlayer) character.setPosition(bfPosition.x, bfPosition.y);
+		else character.setPosition(dadPosition.x, dadPosition.y);
 
 		character.x += character.positionArray[0];
 		character.y += character.positionArray[1];

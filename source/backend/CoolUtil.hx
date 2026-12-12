@@ -145,8 +145,11 @@ class CoolUtil
 		#if sys
 			if(!absolute) folder =  Sys.getCwd() + '$folder';
 
+			#if windows
 			folder = folder.replace('/', '\\');
-			if(folder.endsWith('/')) folder.substr(0, folder.length - 1);
+			#end
+			// a trailing slash makes some file managers open the wrong place
+			if(folder.endsWith('/') || folder.endsWith('\\')) folder = folder.substr(0, folder.length - 1);
 
 			#if linux
 			var command:String = '/usr/bin/xdg-open';

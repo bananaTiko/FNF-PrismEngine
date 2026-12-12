@@ -31,6 +31,8 @@ class SpectrumSource
 
 	public function new(?sound:FlxSound, bandCount:Int = 16, smoothing:Float = 0.35)
 	{
+		//A caller asking for 0 bands would build an analyzer that can never produce a level
+		if (bandCount < 1) bandCount = 1;
 		this.bandCount = bandCount;
 		this.smoothing = smoothing;
 		for (i in 0...bandCount)
@@ -64,7 +66,8 @@ class SpectrumSource
 		var blend:Float = FlxMath.bound(smoothing, 0, 1);
 		for (i in 0...bandCount)
 		{
-			var target:Float = i < raw.length ? raw[i].value : 0.0;
+			var entry:Dynamic = i < raw.length ? raw[i] : null;
+			var target:Float = (entry != null && entry.value != null) ? entry.value : 0.0;
 			levels[i] = FlxMath.lerp(levels[i], target, blend);
 		}
 		#end

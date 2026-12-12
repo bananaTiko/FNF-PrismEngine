@@ -172,8 +172,13 @@ class Native
 			@:privateAccess Application.current.window.width = Std.int(Main.game.width * dpiScale);
 			@:privateAccess Application.current.window.height = Std.int(Main.game.height * dpiScale);
 
-			Application.current.window.x = Std.int((Application.current.window.display.bounds.width - Application.current.window.width) / 2);
-			Application.current.window.y = Std.int((Application.current.window.display.bounds.height - Application.current.window.height) / 2);
+			//The window may not be attached to a display yet, and reading its bounds then throws.
+			final windowDisplay:Null<Display> = Application.current.window.display;
+			if (windowDisplay != null)
+			{
+				Application.current.window.x = Std.int((windowDisplay.bounds.width - Application.current.window.width) / 2);
+				Application.current.window.y = Std.int((windowDisplay.bounds.height - Application.current.window.height) / 2);
+			}
 		}
 
 		untyped __cpp__('

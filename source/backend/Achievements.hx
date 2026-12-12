@@ -211,11 +211,15 @@ class Achievements {
 	public static function reloadList()
 	{
 		#if MODS_ALLOWED
-		// remove modded achievements
+		// remove modded achievements; removing while iterating the map skips entries
 		if((_sortID + 1) > _originalLength)
+		{
+			var modded:Array<String> = [];
 			for (key => value in achievements)
-				if(value.mod != null)
-					achievements.remove(key);
+				if(value != null && value.mod != null) modded.push(key);
+
+			for (key in modded) achievements.remove(key);
+		}
 
 		_sortID = _originalLength-1;
 		#end

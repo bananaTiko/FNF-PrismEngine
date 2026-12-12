@@ -21,7 +21,10 @@ class Rating
 		var window:String = name + 'Window';
 		try
 		{
-			this.hitWindow = Reflect.field(ClientPrefs.data, window);
+			//A custom rating name has no saved window, and Reflect.field returns null for it.
+			//Keeping null would leave the hit window unset, so keep the 0 fallback instead.
+			var saved:Dynamic = Reflect.field(ClientPrefs.data, window);
+			if(saved != null) this.hitWindow = saved;
 		}
 		catch(e) FlxG.log.error(e);
 	}

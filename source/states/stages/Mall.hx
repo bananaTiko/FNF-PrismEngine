@@ -72,7 +72,7 @@ class Mall extends BaseStage
 
 	function eggnogEndCutscene()
 	{
-		if(PlayState.storyPlaylist[1] == null)
+		if(PlayState.storyPlaylist == null || PlayState.storyPlaylist.length < 2 || PlayState.storyPlaylist[1] == null)
 		{
 			endSong();
 			return;

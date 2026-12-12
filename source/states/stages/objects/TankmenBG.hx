@@ -48,7 +48,11 @@ class TankmenBG extends FlxSprite
 
 		visible = (x > -0.5 * FlxG.width && x < 1.2 * FlxG.width);
 
-		if(animation.curAnim.name == "run")
+		//an atlas without the running frames adds no animation at all
+		var anim = animation.curAnim;
+		if (anim == null) return;
+
+		if(anim.name == "run")
 		{
 			var speed:Float = (Conductor.songPosition - strumTime) * tankSpeed;
 			if(goingRight)
@@ -56,7 +60,7 @@ class TankmenBG extends FlxSprite
 			else
 				x = (0.74 * FlxG.width + endingOffset) - speed;
 		}
-		else if(animation.curAnim.finished)
+		else if(anim.finished)
 		{
 			kill();
 		}

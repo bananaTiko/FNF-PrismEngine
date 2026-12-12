@@ -28,6 +28,16 @@ class GameFunctions
 	static function game():PlayState
 		return PlayState.instance;
 
+	/**
+	 * The named camera, or null when there is no song running. `cameraFromString` reads
+	 * `PlayState.instance` itself, so a menu script would crash there without this check.
+	 */
+	static function resolveCamera(name:String):FlxCamera
+	{
+		if (game() == null || name == null) return null;
+		return LuaUtils.cameraFromString(name);
+	}
+
 	/** Character name the way the rest of the Lua API spells it. */
 	static function character(name:String):Character
 	{
@@ -80,21 +90,35 @@ class GameFunctions
 			}},
 
 			// --- Cameras ---
-			{name: 'getCameraZoom', fn: function(camera:String = 'camGame'):Float
-				return LuaUtils.cameraFromString(camera).zoom},
-			{name: 'setCameraZoom', fn: function(camera:String, zoom:Float = 1):Void
-				LuaUtils.cameraFromString(camera).zoom = zoom},
-			{name: 'getCameraAngle', fn: function(camera:String = 'camGame'):Float
-				return LuaUtils.cameraFromString(camera).angle},
-			{name: 'setCameraAngle', fn: function(camera:String, angle:Float = 0):Void
-				LuaUtils.cameraFromString(camera).angle = angle},
+			{name: 'getCameraZoom', fn: function(camera:String = 'camGame'):Float {
+				var cam:FlxCamera = resolveCamera(camera);
+				return cam == null ? 1 : cam.zoom;
+			}},
+			{name: 'setCameraZoom', fn: function(camera:String, zoom:Float = 1):Void {
+				var cam:FlxCamera = resolveCamera(camera);
+				if (cam != null) cam.zoom = zoom;
+			}},
+			{name: 'getCameraAngle', fn: function(camera:String = 'camGame'):Float {
+				var cam:FlxCamera = resolveCamera(camera);
+				return cam == null ? 0 : cam.angle;
+			}},
+			{name: 'setCameraAngle', fn: function(camera:String, angle:Float = 0):Void {
+				var cam:FlxCamera = resolveCamera(camera);
+				if (cam != null) cam.angle = angle;
+			}},
 			// Flixel has no stopShaking(), but a zero-intensity shake ends the current one.
-			{name: 'cameraStopShake', fn: function(camera:String = 'camGame'):Void
-				LuaUtils.cameraFromString(camera).shake(0, 0)},
-			{name: 'getCameraFollowLerp', fn: function(camera:String = 'camGame'):Float
-				return LuaUtils.cameraFromString(camera).followLerp},
-			{name: 'setCameraFollowLerp', fn: function(camera:String, lerp:Float = 0.1):Void
-				LuaUtils.cameraFromString(camera).followLerp = lerp},
+			{name: 'cameraStopShake', fn: function(camera:String = 'camGame'):Void {
+				var cam:FlxCamera = resolveCamera(camera);
+				if (cam != null) cam.shake(0, 0);
+			}},
+			{name: 'getCameraFollowLerp', fn: function(camera:String = 'camGame'):Float {
+				var cam:FlxCamera = resolveCamera(camera);
+				return cam == null ? 0.1 : cam.followLerp;
+			}},
+			{name: 'setCameraFollowLerp', fn: function(camera:String, lerp:Float = 0.1):Void {
+				var cam:FlxCamera = resolveCamera(camera);
+				if (cam != null) cam.followLerp = lerp;
+			}},
 
 			// --- Characters ---
 			{name: 'getCharacterAnim', fn: function(name:String):String {

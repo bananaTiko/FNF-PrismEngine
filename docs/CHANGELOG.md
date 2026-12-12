@@ -84,6 +84,48 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A stage JSON without a `filters` field hid every object in the stage. A missing field read as
+  filter 0 (raise), so each object was dropped from the song. A missing field now means visible.
+- One missing animation image crashed a whole stage. `addByPrefix` throws when the atlas has no
+  frames with that prefix, and this ran unguarded in `BGSprite`, `MallCrowd`, `BackgroundDancer`,
+  `BackgroundGirls` and the menu character. It now logs a warning and keeps the rest.
+- A broken menu character JSON, or one without `image`, `idle_anim`, `scale` or `position`, made the
+  character invisible or crashed the menu. It now falls back to safe values, or hides itself.
+- The menu character editor put the image name into the two animation boxes when it loaded a file,
+  so saving wrote that name back as an animation. It now shows the real animation names, and it
+  saves "Save Character" without an image as `menucharacter.json` instead of `.json`.
+- A week JSON that could not be read stopped every week from loading. That one week is now skipped
+  and reported. Week lookups also no longer read past the end of the week list.
+- A stage JSON with a short `scroll`, `scale` or `color` field threw while the song loaded, and the
+  stage file loader had no `catch` at all. Both now fall back instead of throwing.
+- A chart with a null section crashed the song time map. It is now skipped, like the beat counter
+  already did.
+- V-Slice import and export could loop forever on a chart with a zero or negative BPM, and a chart
+  without `timeChanges` crashed. It now uses 100 BPM and always moves forward. The exported
+  difficulty list was always empty, because a second local variable hid the one that was written.
+- The F12 chart preview used section 0's time for every section, so a BPM change after section 0
+  put notes at the wrong time. An empty chart no longer crashes it either.
+- The shader behind Sserafim now uses its pulse strength. The setter wrote the value and never gave
+  it to the shader, so the chorus light did nothing. This matches V-Slice and makes the stage
+  brighter during the pulses.
+- The overlay shader could not compile: its helper was written with typed parameters, which GLSL
+  does not have. No stage uses it yet.
+- A thrown spray can stayed invisible for the rest of Philly Streets, because the "Hit Pico"
+  animation hid it and nothing made it visible again.
+- Turning a spotlight off twice moved the camera further out each time. The zoom bonus now applies
+  once.
+- The Pico ending cutscene left its extra camera and its sound running after the song. Both are now
+  removed when the cutscene ends.
+- Holding left or right on a decimal option changed the number on screen but never saved it. The
+  hold path had no case for decimals.
+- A mod's settings that were never saved yet were loaded as an array instead of a map, so every
+  read and write on them failed.
+- The text input in the script panels ignored its length limit on paste, and Ctrl+C and Ctrl+X did
+  nothing when the selection started on the first character.
+- A slider with the same minimum and maximum put its handle at an invalid position, and changing a
+  slider's range left the value outside it.
+- Wife3 accuracy showed -1 ("nothing judged yet") for any run that dropped below the zero line, so
+  the accuracy formula switched mid-song. It now shows the clamped value.
 - A chart section saved with 0 beats froze the song. `updateSection()` advanced its step target
   by the section's beat count, so 0 never moved it and the loop never ended. Both the state and the
   substate version now treat a section under one beat as four.

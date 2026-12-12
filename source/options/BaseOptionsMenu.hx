@@ -135,6 +135,8 @@ class BaseOptionsMenu extends MusicBeatSubstate
 			return;
 		}
 
+		if(curOption == null) return; //a menu with no options has nothing to change
+
 		if (controls.UI_UP_P)
 		{
 			changeSelection(-1);
@@ -247,7 +249,7 @@ class BaseOptionsMenu extends MusicBeatSubstate
 									case INT:
 										curOption.setValue(Math.round(holdValue));
 									
-									case PERCENT:
+									case PERCENT, FLOAT:
 										curOption.setValue(FlxMath.roundDecimal(holdValue, curOption.decimals));
 
 									default:
@@ -413,6 +415,7 @@ class BaseOptionsMenu extends MusicBeatSubstate
 		}
 
 		var bind:AttachedText = cast option.child;
+		if(bind == null) return; //nothing to replace yet
 		var attach:AttachedText = new AttachedText(text, bind.offsetX);
 		attach.sprTracker = bind.sprTracker;
 		attach.copyAlpha = true;
@@ -423,8 +426,13 @@ class BaseOptionsMenu extends MusicBeatSubstate
 		attach.y = bind.y;
 
 		option.child = attach;
-		grpTexts.insert(grpTexts.members.indexOf(bind), attach);
-		grpTexts.remove(bind);
+		var index:Int = grpTexts.members.indexOf(bind);
+		if(index < 0) grpTexts.add(attach); //the old text was already dropped from the group
+		else
+		{
+			grpTexts.insert(index, attach);
+			grpTexts.remove(bind);
+		}
 		bind.destroy();
 	}
 

@@ -45,7 +45,9 @@ class StreamedSound extends FlxSound
 		this.looped = looped;
 		exists = true;
 		_length = durationOf(_streamBytes);
-		endTime = _length;
+		//A length of 0 means STREAMINFO could not be read. Setting endTime to 0 then would stop
+		//the track on its first update, so leave the end open and let the stream decide.
+		if(_length > 0) endTime = _length;
 		updateTransform();
 		#end
 	}

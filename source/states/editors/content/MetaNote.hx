@@ -56,6 +56,7 @@ class MetaNote extends Note
 	public function setSustainLength(v:Float, stepCrochet:Float, zoom:Float = 1)
 	{
 		_lastZoom = zoom;
+		if(!(stepCrochet > 0)) stepCrochet = 1; //A section with a broken BPM would divide by zero below
 		v = MathUtils.snap(v, stepCrochet / 2);
 		songData[2] = sustainLength = MathUtils.clamp(v, 0, stepCrochet * 128);
 
@@ -172,17 +173,18 @@ class EventMetaNote extends MetaNote
 	public function updateEventText()
 	{
 		var myTime:Float = Math.floor(this.strumTime);
-		if(events.length == 1)
+		if(events == null || events.length < 1)
+			eventText.text = 'ERROR FAILSAFE';
+		else if(events.length == 1)
 		{
 			var event = events[0];
 			eventText.text = 'Event: ${event[0]} ($myTime ms)\nValue 1: ${event[1]}\nValue 2: ${event[2]}';
 		}
-		else if(events.length > 1)
+		else
 		{
 			var eventNames:Array<String> = [for (event in events) event[0]];
 			eventText.text = '${events.length} Events ($myTime ms):\n${eventNames.join(', ')}';
 		}
-		else eventText.text = 'ERROR FAILSAFE';
 	}
 
 	override function destroy()

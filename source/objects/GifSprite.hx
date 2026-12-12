@@ -44,10 +44,12 @@ class GifSprite extends BaseGifSprite
 			FlxG.log.warn('GifSprite: no gif at "$path"');
 			return this;
 		}
-		loadGif(File.getBytes(path));
+		try { loadGif(File.getBytes(path)); }
+		catch(e:Dynamic) FlxG.log.warn('GifSprite: could not decode "$path": $e');
 		#else
 		//On the web the gif is a bundled asset, and FlxGifSprite resolves the key itself.
-		loadGif(Paths.getPath('images/$image.gif', IMAGES));
+		try { loadGif(Paths.getPath('images/$image.gif', IMAGE)); }
+		catch(e:Dynamic) FlxG.log.warn('GifSprite: could not decode "$image": $e');
 		#end
 
 		updateHitbox();

@@ -32,7 +32,8 @@ class Difficulty
 		{
 			var diffs:Array<String> = diffStr.trim().split(',');
 			var i:Int = diffs.length - 1;
-			while (i > 0)
+			// walk down to index 0 too, or a leading space stays in the first name
+			while (i >= 0)
 			{
 				if(diffs[i] != null)
 				{

@@ -579,6 +579,8 @@ class NotesColorSubState extends MusicBeatSubstate
 	public function spawnNotes()
 	{
 		dataArray = !onPixel ? ClientPrefs.data.arrowRGB : ClientPrefs.data.arrowRGBPixel;
+		//Pixel and normal note sets can differ in size, so the old pick may point past the end.
+		if(curSelectedNote < 0 || curSelectedNote >= dataArray.length) curSelectedNote = 0;
 		if (onPixel) PlayState.stageUI = "pixel";
 
 		// clear groups

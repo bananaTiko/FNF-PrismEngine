@@ -236,7 +236,7 @@ class ShaderFunctions
 			return true;
 			#else
 			FunkinLua.luaTrace("setShaderFloatArray: Platform unsupported for Runtime Shaders!", false, false, FlxColor.RED);
-			return true;
+			return false;
 			#end
 		});
 

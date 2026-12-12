@@ -79,7 +79,8 @@ class ChartingGridSprite extends FlxSprite
 
 		_drawStripes();
 
-		if(vortexLineEnabled)
+		//A zero, negative or NaN space or height never reaches the bottom line, that loop would never end
+		if(vortexLineEnabled && vortexLineSpace > 0 && this.height > 0)
 		{
 			vortexLine.x = this.x;
 			vortexLine.y = this.y - 1;

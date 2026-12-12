@@ -14,6 +14,8 @@ class StageSpotlight extends BaseStage
 	var dadbattleFog:DadBattleFog;
 	var X:Int;
 	var Y:Int;
+	//remembers if the zoom bonus is on, so a second "off" event cannot shrink the zoom twice
+	var spotlightOn:Bool = false;
 
 	public function new(X:Int, Y:Int)
 	{
@@ -51,6 +53,8 @@ class StageSpotlight extends BaseStage
 		switch (eventName)
 		{
 			case "Dadbattle Spotlight":
+				//the sprites are made by eventPushed, and script events can arrive without it
+				if (dadbattleBlack == null) return;
 				if (flValue1 == null) flValue1 = 0;
 				var val:Int = Math.round(flValue1);
 
@@ -62,7 +66,11 @@ class StageSpotlight extends BaseStage
 							dadbattleBlack.visible = true;
 							dadbattleLight.visible = true;
 							dadbattleFog.visible = true;
-							defaultCamZoom += 0.12;
+							if (!spotlightOn)
+							{
+								defaultCamZoom += 0.12;
+								spotlightOn = true;
+							}
 						}
 
 						var who:Character = dad;
@@ -80,7 +88,11 @@ class StageSpotlight extends BaseStage
 					default:
 						dadbattleBlack.visible = false;
 						dadbattleLight.visible = false;
-						defaultCamZoom -= 0.12;
+						if (spotlightOn)
+						{
+							defaultCamZoom -= 0.12;
+							spotlightOn = false;
+						}
 						FlxTween.tween(dadbattleFog, {alpha: 0}, 0.7, {onComplete: function(twn:FlxTween) dadbattleFog.visible = false});
 				}
 		}

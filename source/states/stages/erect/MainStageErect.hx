@@ -19,7 +19,8 @@ class MainStageErect extends BaseStage {
 
         if(!VsliceOptions.LOW_QUALITY) {
             peeps = new BGSprite('erect/crowd', 682, 290,0.8,0.8,["idle"],true);
-            peeps.animation.curAnim.frameRate = 12;
+            //the atlas can be missing, and BGSprite then adds no animation at all
+            if(peeps.animation.curAnim != null) peeps.animation.curAnim.frameRate = 12;
             add(peeps);
 
             var lightSmol = new BGSprite('erect/brightLightSmall',967, -103,1.2,1.2);

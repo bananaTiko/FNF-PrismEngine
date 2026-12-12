@@ -24,7 +24,7 @@ class ModSettingsSubState extends BaseOptionsMenu
 		else
 		{
 			var saveMap:Map<String, Dynamic> = FlxG.save.data.modSettings;
-			save = saveMap[folder] != null ? saveMap[folder] : [];
+			save = saveMap[folder] != null ? saveMap[folder] : new Map<String, Dynamic>();
 		}
 
 		//save = []; //reset for debug purposes

@@ -17,10 +17,16 @@ class AttachedSprite extends FlxSprite
 		super();
 		if(anim != null) {
 			frames = Paths.getSparrowAtlas(file, parentFolder);
-			animation.addByPrefix('idle', anim, 24, loop);
-			animation.play('idle');
+			//A missing or partial atlas used to throw out of the constructor and take the caller with it
+			try {
+				animation.addByPrefix('idle', anim, 24, loop);
+				animation.play('idle');
+			} catch(e:Dynamic) {
+				FlxG.log.warn('AttachedSprite: no "$anim" frames in ${file}');
+			}
 		} else if(file != null) {
-			loadGraphic(Paths.image(file, parentFolder));
+			var graphic = Paths.image(file, parentFolder);
+			if(graphic != null) loadGraphic(graphic);
 		}
 		antialiasing = ClientPrefs.data.antialiasing;
 		scrollFactor.set();

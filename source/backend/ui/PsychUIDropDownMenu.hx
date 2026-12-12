@@ -63,7 +63,7 @@ class PsychUIDropDownMenu extends PsychUIInputText
 		selectedIndex = v;
 		if(selectedIndex < 0 || selectedIndex >= list.length) selectedIndex = -1;
 
-		@:bypassAccessor selectedLabel = list[selectedIndex];
+		@:bypassAccessor selectedLabel = (selectedIndex >= 0 && selectedIndex < list.length) ? list[selectedIndex] : null;
 		text = (selectedLabel != null) ? selectedLabel : '';
 		return selectedIndex;
 	}
@@ -205,6 +205,7 @@ class PsychUIDropDownMenu extends PsychUIInputText
 
 	function set_list(v:Array<String>)
 	{
+		if(v == null) v = [];
 		var selected:String = selectedLabel;
 		showDropDown(false);
 
@@ -265,7 +266,7 @@ class PsychUIDropDownItem extends FlxSpriteGroup
 			bg.alpha = style.bgAlpha;
 			forceNextUpdate = false;
 
-			if(overlapped && FlxG.mouse.justPressed)
+			if(overlapped && FlxG.mouse.justPressed && onClick != null)
 				onClick();
 		}
 		

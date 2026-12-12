@@ -93,6 +93,11 @@ class StageData {
 				return cast tjson.TJSON.parse(Assets.getText(path));
 			#end
 		}
+		catch(e:Dynamic)
+		{
+			//A broken stage file falls back to the dummy stage instead of stopping the song.
+			trace('Could not read the stage file for "$stage": $e');
+		}
 		return dummy();
 	}
 
@@ -153,7 +158,9 @@ class StageData {
 					}
 
 				case 'square', 'sprite', 'animatedSprite':
-					if(!ignoreFilters && !validateVisibility(data.filters)) continue;
+					//A stage JSON without a filter list means "always visible", the same -1 the
+					//loading screen treats as no filter. Reading it as 0 dropped the object.
+					if(!ignoreFilters && data.filters != null && !validateVisibility(data.filters)) continue;
 
 					var spr:ModchartSprite = new ModchartSprite(data.x, data.y);
 					spr.ID = num;
@@ -194,13 +201,14 @@ class StageData {
 						spr.antialiasing = false;
 					}
 
-					if(data.scale != null && (data.scale[0] != 1.0 || data.scale[1] != 1.0))
+					if(data.scale != null && data.scale.length >= 2 && (data.scale[0] != 1.0 || data.scale[1] != 1.0))
 					{
 						spr.scale.set(data.scale[0], data.scale[1]);
 						spr.updateHitbox();
 					}
-					spr.scrollFactor.set(data.scroll[0], data.scroll[1]);
-					spr.color = CoolUtil.colorFromString(data.color);
+					if(data.scroll != null && data.scroll.length >= 2)
+						spr.scrollFactor.set(data.scroll[0], data.scroll[1]);
+					if(data.color != null) spr.color = CoolUtil.colorFromString(Std.string(data.color));
 					
 					for (varName in ['alpha', 'angle'])
 					{
@@ -212,7 +220,7 @@ class StageData {
 					addedObjects.set(data.name, spr);
 
 				case 'gifSprite', 'gifBackdrop':
-					if(!ignoreFilters && !validateVisibility(data.filters)) continue;
+					if(!ignoreFilters && data.filters != null && !validateVisibility(data.filters)) continue;
 
 					if(data.image == null || Std.string(data.image).length < 1)
 					{
@@ -234,12 +242,12 @@ class StageData {
 					}
 
 					gif.ID = num;
-					if(data.scale != null && (data.scale[0] != 1.0 || data.scale[1] != 1.0))
+					if(data.scale != null && data.scale.length >= 2 && (data.scale[0] != 1.0 || data.scale[1] != 1.0))
 					{
 						gif.scale.set(data.scale[0], data.scale[1]);
 						gif.updateHitbox();
 					}
-					if(data.scroll != null) gif.scrollFactor.set(data.scroll[0], data.scroll[1]);
+					if(data.scroll != null && data.scroll.length >= 2) gif.scrollFactor.set(data.scroll[0], data.scroll[1]);
 					if(data.color != null) gif.color = CoolUtil.colorFromString(Std.string(data.color));
 
 					for (varName in ['alpha', 'angle', 'flipX', 'flipY'])
@@ -253,7 +261,7 @@ class StageData {
 					addedObjects.set(data.name, gif);
 
 				case 'visualizer':
-					if(!ignoreFilters && !validateVisibility(data.filters)) continue;
+					if(!ignoreFilters && data.filters != null && !validateVisibility(data.filters)) continue;
 
 					var style:String = data.style != null ? Std.string(data.style).toLowerCase() : 'bars';
 					var bands:Int = data.bands != null ? Std.int(data.bands) : (style == 'wave' ? 64 : (style == 'polygon' ? 48 : 16));
@@ -293,7 +301,7 @@ class StageData {
 							viz = new BarVisualizer(data.x, data.y, bands, Math.max(1, barWidth), vizHeight, vizColor, gap);
 					}
 
-					if(data.scroll != null) viz.scrollFactor.set(data.scroll[0], data.scroll[1]);
+					if(data.scroll != null && data.scroll.length >= 2) viz.scrollFactor.set(data.scroll[0], data.scroll[1]);
 					if(data.alpha != null) viz.alpha = data.alpha;
 					group.add(viz);
 

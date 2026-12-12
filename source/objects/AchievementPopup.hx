@@ -49,9 +49,13 @@ class AchievementPopup extends openfl.display.Sprite {
 
 		var imgX = 15;
 		var imgY = 15;
-		var image = graphic.bitmap;
-		graphics.beginBitmapFill(image, new Matrix(sizeX / image.width, 0, 0, sizeY / image.height, imgX, imgY), false, hasAntialias);
-		graphics.drawRect(imgX, imgY, sizeX + 10, sizeY + 10);
+		//Even the fallback can be missing (a stripped build), and an empty bitmap would divide by zero
+		var image = (graphic != null) ? graphic.bitmap : null;
+		if(image != null && image.width > 0 && image.height > 0)
+		{
+			graphics.beginBitmapFill(image, new Matrix(sizeX / image.width, 0, 0, sizeY / image.height, imgX, imgY), false, hasAntialias);
+			graphics.drawRect(imgX, imgY, sizeX + 10, sizeY + 10);
+		}
 
 		// achievement name/description
 		var name:String = Language.getPhrase('achievement_unknown', 'Unknown');
@@ -163,6 +167,9 @@ class AchievementPopup extends openfl.display.Sprite {
 
 	function deleteClonedBitmaps()
 	{
+		//destroy() can run twice (state change plus the exit animation), and bitmaps is null after the first
+		if(bitmaps == null) return;
+
 		for (clonedBitmap in bitmaps)
 		{
 			if(clonedBitmap != null)

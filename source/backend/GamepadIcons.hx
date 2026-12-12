@@ -117,7 +117,11 @@ class GamepadIcons
 			var cut:Int = frame.indexOf('_ps');
 			if(cut < 0) cut = frame.indexOf('_nin');
 			if(cut > -1) frame = frame.substr(0, cut);
-			if(names.indexOf(frame) < 0) return false;
+			if(names.indexOf(frame) < 0)
+			{
+				icon.destroy(); // never added to the group, so nothing else frees it
+				return false;
+			}
 		}
 
 		// An exact frame, not addByPrefix: "a" is also the prefix of "a_nin" and "a_ps", so a
@@ -125,7 +129,11 @@ class GamepadIcons
 		var indices:Array<Int> = [];
 		for (i in 0...names.length)
 			if(names[i] == frame) indices.push(i);
-		if(indices.length < 1) return false;
+		if(indices.length < 1)
+		{
+			icon.destroy();
+			return false;
+		}
 
 		icon.animation.add('icon', indices, 24, false);
 		icon.animation.play('icon');

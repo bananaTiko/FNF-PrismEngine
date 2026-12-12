@@ -46,6 +46,7 @@ class MallEvil extends BaseStage
 			ease: FlxEase.linear,
 			onComplete: function(twn:FlxTween) {
 				remove(blackScreen);
+				blackScreen.destroy(); // frees the 2 screen sized graphic as well
 			}
 		});
 

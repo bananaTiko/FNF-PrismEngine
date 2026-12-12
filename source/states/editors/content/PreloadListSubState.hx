@@ -20,7 +20,7 @@ class PreloadListSubState extends MusicBeatSubstate implements PsychUIEvent
 	public function new(saveCallback:Map<String, LoadFilters>->Void, locked:Array<String> = null, list:Map<String, LoadFilters> = null)
 	{
 		this.saveCallback = saveCallback;
-		lockedList = (lockedList != null) ? locked : [];
+		lockedList = (locked != null) ? locked : []; //Was checking the field, so a passed list was always dropped
 		preloadList = (list != null) ? list : [];
 		
 		for (k => v in preloadList)
@@ -253,7 +253,9 @@ class PreloadListSubState extends MusicBeatSubstate implements PsychUIEvent
 
 	inline function getCurLoadFilters():LoadFilters
 	{
-		return (radioGrp.checkedRadio != null) ? preloadList.get(getCurCheckedName()) : 0;
+		if(radioGrp.checkedRadio == null) return 0;
+		var name:String = getCurCheckedName();
+		return preloadList.exists(name) ? preloadList.get(name) : 0;
 	}
 
 	inline function getCurCheckedName():String

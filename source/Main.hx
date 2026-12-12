@@ -218,8 +218,11 @@ class Main extends Sprite
 		#end
 
 		#if (linux || mac) // fix the app icon not showing up on the Linux Panel / Mac Dock
-		var icon = Image.fromFile("icon.png");
-		Lib.current.stage.window.setIcon(icon);
+		//A missing or unreadable icon file yields null, and handing that to setIcon throws.
+		try {
+			var icon = Image.fromFile("icon.png");
+			if (icon != null && Lib.current.stage != null) Lib.current.stage.window.setIcon(icon);
+		} catch(e:Dynamic) trace('Could not set the window icon: $e');
 		#end
 
 		#if html5

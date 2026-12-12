@@ -14,7 +14,7 @@ class BackgroundGirls extends FlxSprite
 
 		setGraphicSize(Std.int(width * PlayState.daPixelZoom));
 		updateHitbox();
-		animation.play('danceLeft');
+		if(animation.exists('danceLeft')) animation.play('danceLeft');
 	}
 
 	var danceDir:Bool = false;
@@ -22,12 +22,17 @@ class BackgroundGirls extends FlxSprite
 	public function swapDanceType():Void
 	{
 		isPissed = !isPissed;
-		if(!isPissed) { //Gets unpissed
-			animation.addByIndices('danceLeft', 'BG girls group', CoolUtil.numberArray(14), "", 24, false);
-			animation.addByIndices('danceRight', 'BG girls group', CoolUtil.numberArray(30, 15), "", 24, false);
-		} else { //Pisses
-			animation.addByIndices('danceLeft', 'BG fangirls dissuaded', CoolUtil.numberArray(14), "", 24, false);
-			animation.addByIndices('danceRight', 'BG fangirls dissuaded', CoolUtil.numberArray(30, 15), "", 24, false);
+		//addByIndices throws when the atlas has other frame names, which used to crash the stage
+		try {
+			if(!isPissed) { //Gets unpissed
+				animation.addByIndices('danceLeft', 'BG girls group', CoolUtil.numberArray(14), "", 24, false);
+				animation.addByIndices('danceRight', 'BG girls group', CoolUtil.numberArray(30, 15), "", 24, false);
+			} else { //Pisses
+				animation.addByIndices('danceLeft', 'BG fangirls dissuaded', CoolUtil.numberArray(14), "", 24, false);
+				animation.addByIndices('danceRight', 'BG fangirls dissuaded', CoolUtil.numberArray(30, 15), "", 24, false);
+			}
+		} catch(e:Dynamic) {
+			FlxG.log.warn('BackgroundGirls: no matching frames in weeb/bgFreaks');
 		}
 		dance();
 	}

@@ -10,8 +10,15 @@ class BGSprite extends FlxSprite
 			frames = Paths.getSparrowAtlas(image);
 			for (i in 0...animArray.length) {
 				var anim:String = animArray[i];
-				animation.addByPrefix(anim, anim, 24, loop);
-				if(idleAnim == null) {
+				//addByPrefix throws when the atlas has no frames with that prefix, which used to
+				//crash the whole stage on one missing animation
+				var added:Bool = true;
+				try { animation.addByPrefix(anim, anim, 24, loop); }
+				catch(e:Dynamic) {
+					FlxG.log.warn('BGSprite: no "$anim" frames in $image');
+					added = false;
+				}
+				if(added && idleAnim == null) {
 					idleAnim = anim;
 					animation.play(anim);
 				}

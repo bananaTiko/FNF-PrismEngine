@@ -119,7 +119,7 @@ class PsychUIInputText extends FlxSpriteGroup
 					caretIndex = text.length;
 
 				case X, C: //cut/copy selected text to clipboard
-					if(caretIndex >= 0 && selectIndex != 0 && caretIndex != selectIndex)
+					if(caretIndex >= 0 && selectIndex > -1 && caretIndex != selectIndex)
 					{
 						Clipboard.text = text.substring(caretIndex, selectIndex);
 						if(flxKey == X)
@@ -135,6 +135,12 @@ class PsychUIInputText extends FlxSpriteGroup
 					var lastText = text;
 					text = text.substring(0, caretIndex) + Clipboard.text + text.substring(caretIndex);
 					caretIndex += Clipboard.text.length;
+					// pasting must respect maxLength like typing does
+					if(maxLength > 0 && text.length > maxLength)
+					{
+						text = text.substr(0, maxLength);
+						if(caretIndex > maxLength) caretIndex = maxLength;
+					}
 					if(onChange != null) onChange(lastText, text);
 					if(broadcastInputTextEvent) PsychUIEventHandler.event(CHANGE_EVENT, this);
 
@@ -478,7 +484,7 @@ class PsychUIInputText extends FlxSpriteGroup
 		{
 			caret.y = textObj.y + 2;
 			caret.x = textObj.x + 1 - textObj.textField.scrollH;
-			if(caretIndex > 0)
+			if(caretIndex > 0 && _boundaries.length > 0)
 				caret.x += _boundaries[MathUtils.clampInt(caretIndex-1, 0, _boundaries.length-1)];
 		}
 		
@@ -486,7 +492,7 @@ class PsychUIInputText extends FlxSpriteGroup
 		{
 			selection.y = textObj.y + 2;
 			selection.x = textObj.x + 1 - textObj.textField.scrollH;
-			if(selectIndex > 0)
+			if(selectIndex > 0 && _boundaries.length > 0)
 				selection.x += _boundaries[MathUtils.clampInt(selectIndex-1, 0, _boundaries.length-1)];
 
 			selection.scale.y = textField.textHeight;
@@ -590,7 +596,7 @@ class PsychUIInputText extends FlxSpriteGroup
 	{
 		var lastText = text;
 		v = Std.int(Math.max(0, v));
-		if(v > 0 && text.length > v) text = text.substr(0, v);
+		if(v > 0 && text != null && text.length > v) text = text.substr(0, v);
 		if(onChange != null) onChange(lastText, text);
 		if(broadcastInputTextEvent) PsychUIEventHandler.event(CHANGE_EVENT, this);
 		return (maxLength = v);
@@ -606,6 +612,7 @@ class PsychUIInputText extends FlxSpriteGroup
 	var _boundaries:Array<Float> = [];
 	function set_text(v:String)
 	{
+		if(v == null) v = ''; // the rest of the class reads text.length without a guard
 		for (i in 0..._boundaries.length) _boundaries.pop();
 		v = filter(v);
 
@@ -700,6 +707,7 @@ class PsychUIInputText extends FlxSpriteGroup
 	
 	private function filter(text:String):String
 	{
+		if(text == null) return '';
 		switch(forceCase)
 		{
 			case UPPER_CASE:

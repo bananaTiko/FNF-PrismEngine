@@ -64,7 +64,9 @@ class TwoPicos
 			host.seenCutscene = true;
 			// Restore camera
 			var timeForStuff:Float = Conductor.crochet / 1000 * 4.5;
-			FlxG.sound.music.fadeOut(timeForStuff);
+			// the skip path below already checks this; a song with no music would crash here
+			if (FlxG.sound.music != null)
+				FlxG.sound.music.fadeOut(timeForStuff);
 			FlxTween.tween(FlxG.camera, {zoom: host.defaultCamZoom}, timeForStuff, {ease: FlxEase.quadInOut});
 
 			// Show still alive chars

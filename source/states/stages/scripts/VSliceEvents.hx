@@ -17,7 +17,7 @@ class VSliceEvents extends BaseStage
 		#if js
 		// I hate you JS part 2
 		value1 = Std.string(value1);
-		value2 = Std.string(value1);
+		value2 = Std.string(value2);
 		#end
 
 		switch (eventName)
@@ -30,7 +30,15 @@ class VSliceEvents extends BaseStage
 
 					var newValue:Float = ClientPrefs.getGameplaySetting('scrollspeed', 1.0) * flValue1;
 					if (flValue2 <= 0)
+					{
+						// a tween from an earlier event would keep writing its own target over this one
+						if (game.songSpeedTween != null)
+						{
+							game.songSpeedTween.cancel();
+							game.songSpeedTween = null;
+						}
 						game.songSpeed = newValue;
+					}
 					else
 						game.songSpeedTween = FlxTween.tween(game, {songSpeed: newValue}, flValue2 / game.playbackRate, {ease: FlxEase.quadInOut, onComplete:
 							function(twn:FlxTween)
@@ -76,8 +84,12 @@ class VSliceEvents extends BaseStage
 						targetx += game.dad.getMidpoint().x + 150 + dad.cameraPosition[0] + game.opponentCameraOffset[0];
 						targety += game.dad.getMidpoint().y - 100 + dad.cameraPosition[1] + game.opponentCameraOffset[1];
 					case "gf" | "2":
-						targetx += game.gf.getMidpoint().x + gf.cameraPosition[0] - game.girlfriendCameraOffset[0];
-						targety += game.gf.getMidpoint().y + gf.cameraPosition[1] - game.girlfriendCameraOffset[1];
+						// the stage can have no girlfriend at all, then the offset is all we can use
+						if (game.gf != null)
+						{
+							targetx += game.gf.getMidpoint().x + gf.cameraPosition[0] - game.girlfriendCameraOffset[0];
+							targety += game.gf.getMidpoint().y + gf.cameraPosition[1] - game.girlfriendCameraOffset[1];
+						}
 				}
 
 				if (ease == "classic" || ease == "instant")

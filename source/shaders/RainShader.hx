@@ -248,11 +248,16 @@ class RainShader extends FlxShader
 
 	public function updateViewInfo(screenWidth:Float, screenHeight:Float, camera:FlxCamera):Void
 	{
+		if (camera == null) return;
 		uCameraBounds.value = [camera.viewLeft, camera.viewTop, camera.viewRight, camera.viewBottom];
 	}
 
 	public function updateFrameInfo(frame:FlxFrame)
 	{
+		// SpookyMansionErect asks for the window's frame every frame, and it is null until the
+		// sprite has a graphic.
+		if (frame == null) return;
+
 		// NOTE: uv.width is actually the right pos and uv.height is the bottom pos
 		uFrameBounds.value = [frame.uv.x, frame.uv.y, frame.uv.width, frame.uv.height];
 	}

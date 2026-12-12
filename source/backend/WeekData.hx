@@ -173,7 +173,13 @@ class WeekData {
 		#end
 
 		if(rawJson != null && rawJson.length > 0) {
-			return cast tjson.TJSON.parse(rawJson);
+			//A broken week file must only drop that one week, not stop the whole list
+			//from loading, so the parse error is caught here and reported.
+			try {
+				return cast tjson.TJSON.parse(rawJson);
+			} catch(e:Dynamic) {
+				trace('Could not read week file "$path": $e');
+			}
 		}
 		return null;
 	}
@@ -182,12 +188,18 @@ class WeekData {
 
 	//To use on PlayState.hx or Highscore stuff
 	public static function getWeekFileName():String {
+		//storyWeek can point past the list after mods change, so fall back to the first week.
+		if(weeksList.length < 1) return null;
+		if(PlayState.storyWeek < 0 || PlayState.storyWeek >= weeksList.length) return weeksList[0];
 		return weeksList[PlayState.storyWeek];
 	}
 
 	//Used on LoadingState, nothing really too relevant
 	public static function getCurrentWeek():WeekData {
-		return weeksLoaded.get(weeksList[PlayState.storyWeek]);
+		if(weeksList.length < 1) return null;
+		var index:Int = PlayState.storyWeek;
+		if(index < 0 || index >= weeksList.length) index = 0;
+		return weeksLoaded.get(weeksList[index]);
 	}
 
 	public static function setDirectoryFromWeek(?data:WeekData = null) {

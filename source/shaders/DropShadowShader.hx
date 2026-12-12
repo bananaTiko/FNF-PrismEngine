@@ -214,7 +214,8 @@ class DropShadowShader extends FlxShader
   function set_attachedSprite(spr:FlxSprite):FlxSprite
   {
     attachedSprite = spr;
-    updateFrameInfo(attachedSprite.frame);
+    if (spr != null && spr.frame != null)
+      updateFrameInfo(spr.frame);
     return spr;
   }
 
@@ -237,6 +238,10 @@ class DropShadowShader extends FlxShader
 
   public function updateFrameInfo(frame:FlxFrame):Void
   {
+    // Scripts can hand this a sprite that has no frame yet, or none at all.
+    if (frame == null)
+      return;
+
     uFrameBounds.value = [frame.uv.left, frame.uv.top, frame.uv.right, frame.uv.bottom];
     angleOffset = frame.angle;
   }

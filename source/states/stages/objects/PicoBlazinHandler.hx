@@ -194,6 +194,7 @@ class PicoBlazinHandler
 	{
 		var bfPos:Int = FlxG.state.members.indexOf(boyfriendGroup);
 		var dadPos:Int = FlxG.state.members.indexOf(dadGroup);
+		if(bfPos < 0 || dadPos < 0) return;
 		if(bfPos < dadPos) return;
 
 		FlxG.state.members[dadPos] = boyfriendGroup;
@@ -204,6 +205,7 @@ class PicoBlazinHandler
 	{
 		var bfPos:Int = FlxG.state.members.indexOf(boyfriendGroup);
 		var dadPos:Int = FlxG.state.members.indexOf(dadGroup);
+		if(bfPos < 0 || dadPos < 0) return;
 		if(bfPos > dadPos) return;
 
 		FlxG.state.members[dadPos] = boyfriendGroup;
@@ -344,6 +346,8 @@ class PicoBlazinHandler
 	{
 		var bfPos:Int = FlxG.state.members.indexOf(boyfriendGroup);
 		var dadPos:Int = FlxG.state.members.indexOf(dadGroup);
+		//a group that is not on the state gives -1, and writing members[-1] throws
+		if(bfPos < 0 || dadPos < 0) return;
 		if(bfPos < dadPos) return;
 
 		FlxG.state.members[dadPos] = boyfriendGroup;
@@ -354,6 +358,7 @@ class PicoBlazinHandler
 	{
 		var bfPos:Int = FlxG.state.members.indexOf(boyfriendGroup);
 		var dadPos:Int = FlxG.state.members.indexOf(dadGroup);
+		if(bfPos < 0 || dadPos < 0) return;
 		if(bfPos > dadPos) return;
 
 		FlxG.state.members[dadPos] = boyfriendGroup;

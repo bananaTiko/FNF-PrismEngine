@@ -25,10 +25,20 @@ class PsychFlxAnimate extends OriginalFlxAnimate
 {
 	public function loadAtlasEx(img:FlxGraphicAsset, pathOrStr:String = null, myJson:Dynamic = null)
 	{
+		// Both the spritemap data and the animation data are needed; Paths can end up with
+		// neither, and reading a null string took the whole song down.
+		if (pathOrStr == null)
+		{
+			trace('loadAtlasEx: no spritemap data, the atlas was not loaded.');
+			return;
+		}
+
 		var animJson:AnimAtlas = null;
 		if(myJson is String)
 		{
-			var trimmed:String = pathOrStr.trim();
+			// The suffix has to come from the JSON itself: this used to test pathOrStr, so passing
+			// the animation JSON here read the JSON text as a file name.
+			var trimmed:String = myJson.trim();
 			trimmed = trimmed.substr(trimmed.length - 5).toLowerCase();
 
 			if(trimmed == '.json') myJson = File.getContent(myJson); //is a path
@@ -96,11 +106,16 @@ class PsychFlxAnimate extends OriginalFlxAnimate
 		}
 		catch(e:haxe.Exception)
 		{
-			anim.curInstance = FlxDestroyUtil.destroy(anim.curInstance);
-			anim.stageInstance = FlxDestroyUtil.destroy(anim.stageInstance);
-			//anim.metadata = FlxDestroyUtil.destroy(anim.metadata);
-			anim.metadata.destroy();
-			anim.symbolDictionary = null;
+			// The atlas can be half-built when a load failed, so every part of it is checked.
+			if (anim != null)
+			{
+				anim.curInstance = FlxDestroyUtil.destroy(anim.curInstance);
+				anim.stageInstance = FlxDestroyUtil.destroy(anim.stageInstance);
+				//anim.metadata = FlxDestroyUtil.destroy(anim.metadata);
+				if (anim.metadata != null)
+					anim.metadata.destroy();
+				anim.symbolDictionary = null;
+			}
 		}
 	}
 
@@ -204,7 +219,7 @@ class PsychFlxAnimate extends OriginalFlxAnimate
 	function addFrameBounds(symbolName:String, frame:Int, matrix:FlxMatrix, bounds:Array<Float>, depth:Int):Void
 	{
 		var symbol:FlxSymbol = anim.symbolDictionary.get(symbolName);
-		if(symbol == null || depth > 30) return;
+		if(symbol == null || symbol.timeline == null || depth > 30) return;
 
 		for (layer in symbol.timeline.getList())
 		{

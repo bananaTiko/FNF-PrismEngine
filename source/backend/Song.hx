@@ -82,12 +82,16 @@ class Song
 			if(Reflect.hasField(songJson, 'player3')) Reflect.deleteField(songJson, 'player3');
 		}
 
+		//A chart with no section list cannot be converted, and the loops below would throw on it.
+		if(songJson.notes == null) return;
+
 		if(songJson.events == null)
 		{
 			songJson.events = [];
 			for (secNum in 0...songJson.notes.length)
 			{
 				var sec:SwagSection = songJson.notes[secNum];
+				if(sec == null || sec.sectionNotes == null) continue;
 
 				var i:Int = 0;
 				var notes:Array<Dynamic> = sec.sectionNotes;
@@ -111,6 +115,9 @@ class Song
 
 		for (section in sectionsData)
 		{
+			if(section == null) continue;
+			if(section.sectionNotes == null) section.sectionNotes = [];
+
 			var beats:Null<Float> = cast section.sectionBeats;
 			if (beats == null || Math.isNaN(beats))
 			{
@@ -212,6 +219,7 @@ class Song
 	public static function parseJSON(rawData:String, ?nameForError:String = null, ?convertTo:String = 'psych_v1'):SwagSong
 	{
 		var songJson:SwagSong = cast Json.parse(rawData);
+		if(songJson == null) return null;
 		if(Reflect.hasField(songJson, 'song'))
 		{
 			var subSong:SwagSong = Reflect.field(songJson, 'song');

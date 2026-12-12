@@ -29,6 +29,10 @@ class DropShadowScreenspace extends DropShadowShader
   // The render texture covers the whole sprite, so there are no frame bounds to clamp to.
   override public function updateFrameInfo(frame:FlxFrame):Void
   {
+    // The stages call this every frame with a sprite's frame, which is null until it loads.
+    if (frame == null)
+      return;
+
     angleOffset = frame.angle;
   }
 

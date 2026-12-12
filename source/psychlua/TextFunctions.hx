@@ -184,7 +184,8 @@ class TextFunctions
 
 		Lua_helper.add_callback(lua, "addLuaText", function(tag:String) {
 			var text:FlxText = MusicBeatState.getVariables().get(tag);
-			if(text != null) LuaUtils.getTargetInstance().add(text);
+			var instance:Dynamic = LuaUtils.getTargetInstance();
+			if(text != null && instance != null) instance.add(text);
 		});
 		Lua_helper.add_callback(lua, "removeLuaText", function(tag:String, destroy:Bool = true) {
 			var variables = MusicBeatState.getVariables();
@@ -192,6 +193,8 @@ class TextFunctions
 			if(text == null) return;
 
 			var instance:Dynamic = CustomSubstate.instance != null ? CustomSubstate.instance : LuaUtils.getTargetInstance();
+			if(instance == null) return;
+
 			instance.remove(text, true);
 			if(destroy)
 			{

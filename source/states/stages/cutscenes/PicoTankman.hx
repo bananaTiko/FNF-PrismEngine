@@ -31,6 +31,7 @@ class PicoTankman {
 	var cutscene:CutsceneHandler;
 	var stage:TankErect;
 	var shaderCamera:ShaderFilter;
+	var rimlightCamera:FlxCamera;
 	var tankmanEnding:FlxAtlasSprite;
 	var cutsceneSounds:FlxSound;
 	var bgSprite:FunkinSprite;
@@ -59,11 +60,11 @@ class PicoTankman {
     		cutsceneSounds.play();
 		};
 		cutscene.finishCallback = () ->{
-			game.endSong();
+			endCutscene();
 		};
 		cutscene.skipCallback = function()
 		{
-			game.endSong();
+			endCutscene();
 		};
 		cutscene.timer(176/24,() ->{
 			stage.boyfriend.playAnim("laughEnd",true);
@@ -72,7 +73,7 @@ class PicoTankman {
 			FlxTween.tween(game.camFollow,{ x:tankmanPos[0] + 320, y:tankmanPos[1] - 370}, 2, { ease:FlxEase.quadInOut});
       		FlxTween.tween(bgSprite, {alpha: 1}, 2, null);
 		});
-		var rimlightCamera = new FlxCamera();
+		rimlightCamera = new FlxCamera();
     	rimlightCamera.bgColor = 0x00FFFFFF; // Show the game scene behind the camera.
 		
 		rimlightCamera.filters = [shaderCamera];
@@ -87,5 +88,20 @@ class PicoTankman {
 		game.add(tankmanEnding);
 		cutscene.objects.push(tankmanEnding);
 		game.inCutscene = true;
+	}
+
+	function endCutscene()
+	{
+		// The camera list belongs to the game, not to the state, so the extra pass has to
+		// go back or it stays on every screen from here on. The sound is stopped too, or
+		// skipping the cutscene leaves it playing over the results.
+		if (cutsceneSounds != null)
+			cutsceneSounds.stop();
+		if (rimlightCamera != null)
+		{
+			FlxG.cameras.remove(rimlightCamera);
+			rimlightCamera = null;
+		}
+		PlayState.instance.endSong();
 	}
 }

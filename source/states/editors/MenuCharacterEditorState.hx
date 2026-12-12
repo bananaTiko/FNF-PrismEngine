@@ -169,11 +169,14 @@ class MenuCharacterEditorState extends MusicBeatState implements PsychUIEventHan
 
 		char.alpha = 1;
 		char.frames = Paths.getSparrowAtlas('menucharacters/' + characterFile.image);
-		char.animation.addByPrefix('idle', characterFile.idle_anim, 24);
-		if(characterTypeRadio.checked == 1) char.animation.addByPrefix('confirm', characterFile.confirm_anim, 24, false);
+		if(characterFile.idle_anim != null && characterFile.idle_anim.length > 0)
+			char.animation.addByPrefix('idle', characterFile.idle_anim, 24);
+		if(characterTypeRadio.checked == 1 && characterFile.confirm_anim != null && characterFile.confirm_anim.length > 0)
+			char.animation.addByPrefix('confirm', characterFile.confirm_anim, 24, false);
 		char.flipX = (characterFile.flipX == true);
 
-		char.scale.set(characterFile.scale, characterFile.scale);
+		var charScale:Float = (characterFile.scale > 0) ? characterFile.scale : 1;
+		char.scale.set(charScale, charScale);
 		char.updateHitbox();
 		char.animation.play('idle');
 		updateOffset();
@@ -285,17 +288,27 @@ class MenuCharacterEditorState extends MusicBeatState implements PsychUIEventHan
 		if(fullPath != null) {
 			var rawJson:String = File.getContent(fullPath);
 			if(rawJson != null) {
-				var loadedChar:MenuCharacterFile = cast Json.parse(rawJson);
-				if(loadedChar.idle_anim != null && loadedChar.confirm_anim != null) //Make sure it's really a character
+				var loadedChar:MenuCharacterFile = null;
+				try loadedChar = cast Json.parse(rawJson)
+				catch(e:Dynamic) trace('Could not read the menu character file: $e');
+
+				if(loadedChar != null && loadedChar.idle_anim != null && loadedChar.confirm_anim != null) //Make sure it's really a character
 				{
+					//A file can leave these out and the editor reads them below
+					if(loadedChar.image == null) loadedChar.image = '';
+					if(loadedChar.scale <= 0) loadedChar.scale = 1;
+					if(loadedChar.position == null || loadedChar.position.length < 2) loadedChar.position = [0, 0];
+
 					var cutName:String = _file.name.substr(0, _file.name.length - 5);
 					trace("Successfully loaded file: " + cutName);
 					characterFile = loadedChar;
 					reloadSelectedCharacter();
 					imageInputText.text = characterFile.image;
-					idleInputText.text = characterFile.image;
-					confirmInputText.text = characterFile.image;
+					//These two used to show the image name, not the animation names they edit
+					idleInputText.text = characterFile.idle_anim;
+					confirmInputText.text = characterFile.confirm_anim;
 					scaleStepper.value = characterFile.scale;
+					flipXCheckbox.checked = (characterFile.flipX == true);
 					updateOffset();
 					_file = null;
 					return;
@@ -338,6 +351,7 @@ class MenuCharacterEditorState extends MusicBeatState implements PsychUIEventHan
 		{
 			var splittedImage:Array<String> = imageInputText.text.trim().split('_');
 			var characterName:String = splittedImage[splittedImage.length-1].toLowerCase().replace(' ', '');
+			if(characterName.length < 1) characterName = 'menucharacter'; //Don't ask to save a file named ".json"
 
 			_file = new FileReference();
 			_file.addEventListener(#if desktop Event.SELECT #else Event.COMPLETE #end, onSaveComplete);

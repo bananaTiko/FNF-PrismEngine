@@ -18,7 +18,13 @@ class NoteTypesConfig
 		if(noteTypesData.exists(name)) return noteTypesData.get(name);
 
 		var str:String = Paths.getTextFromFile('custom_notetypes/$name.txt');
-		if(str == null || !str.contains(':') || !str.contains('=')) noteTypesData.set(name, null);
+		//A missing or empty file caches "no data" and stops here. The old check only cached it
+		//and then parsed anyway, which handed null to CoolUtil.listFromString() and threw.
+		if(str == null || str.trim().length < 1)
+		{
+			noteTypesData.set(name, null);
+			return null;
+		}
 
 		var parsed:Array<NoteTypeProperty> = [];
 		var lines:Array<String> = CoolUtil.listFromString(str);

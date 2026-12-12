@@ -258,13 +258,13 @@ class ClientPrefs {
 			{
 				var loadedControls:Map<String, Array<FlxKey>> = save.data.keyboard;
 				for (control => keys in loadedControls)
-					if(keyBinds.exists(control)) keyBinds.set(control, keys);
+					if(keyBinds.exists(control) && keys != null) keyBinds.set(control, keys);
 			}
 			if(save.data.gamepad != null)
 			{
 				var loadedControls:Map<String, Array<FlxGamepadInputID>> = save.data.gamepad;
 				for (control => keys in loadedControls)
-					if(gamepadBinds.exists(control)) gamepadBinds.set(control, keys);
+					if(gamepadBinds.exists(control) && keys != null) gamepadBinds.set(control, keys);
 			}
 			reloadVolumeKeys();
 		}
@@ -278,10 +278,16 @@ class ClientPrefs {
 
 	public static function reloadVolumeKeys()
 	{
-		TitleState.muteKeys = keyBinds.get('volume_mute').copy();
-		TitleState.volumeDownKeys = keyBinds.get('volume_down').copy();
-		TitleState.volumeUpKeys = keyBinds.get('volume_up').copy();
+		// a half-written controls save can leave a bind missing, and .copy() on null crashes
+		TitleState.muteKeys = copyBind('volume_mute');
+		TitleState.volumeDownKeys = copyBind('volume_down');
+		TitleState.volumeUpKeys = copyBind('volume_up');
 		toggleVolumeKeys(true);
+	}
+	static function copyBind(name:String):Array<FlxKey>
+	{
+		var bind:Array<FlxKey> = keyBinds.get(name);
+		return bind != null ? bind.copy() : [];
 	}
 	public static function toggleVolumeKeys(?turnOn:Bool = true)
 	{

@@ -69,11 +69,12 @@ class PsychUISlider extends FlxSpriteGroup
 			if(FlxG.mouse.justPressed && (FlxG.mouse.overlaps(bar, camera) || FlxG.mouse.overlaps(handle, camera)))
 				movingHandle = true;
 			
-			if(movingHandle)
+			if(movingHandle && max > min)
 			{
-				var point:FlxPoint = getScreenPosition(null, camera);
 				var lastValue:Float = FlxMath.roundDecimal(value, decimals);
-				value = MathUtils.clamp(FlxMath.remapToRange(FlxG.mouse.getPositionInCameraView(camera).x, bar.x, bar.x + bar.width, min, max), min, max);
+				var mousePos:FlxPoint = FlxG.mouse.getPositionInCameraView(camera);
+				value = MathUtils.clamp(FlxMath.remapToRange(mousePos.x, bar.x, bar.x + bar.width, min, max), min, max);
+				mousePos.put();
 				if(this.onChange != null && lastValue != value)
 				{
 					this.onChange(FlxMath.roundDecimal(value, decimals));
@@ -102,7 +103,15 @@ class PsychUISlider extends FlxSpriteGroup
 	}
 
 	function _updateHandleX()
+	{
+		// min == max would divide by zero and put the handle at NaN
+		if(max <= min)
+		{
+			handle.x = bar.x - handle.width/2;
+			return;
+		}
 		handle.x = bar.x - handle.width/2 + FlxMath.remapToRange(FlxMath.roundDecimal(value, decimals), min, max, 0, bar.width);
+	}
 
 	function set_decimals(v:Int)
 	{
@@ -120,6 +129,7 @@ class PsychUISlider extends FlxSpriteGroup
 		if(v > max) max = v;
 		min = v;
 		minText.text = Std.string(FlxMath.roundDecimal(min, decimals));
+		value = MathUtils.clamp(value, min, max); // keep the value inside the new range
 		_updateHandleX();
 		return min;
 	}
@@ -129,6 +139,7 @@ class PsychUISlider extends FlxSpriteGroup
 		if(v < min) min = v;
 		max = v;
 		maxText.text = Std.string(FlxMath.roundDecimal(max, decimals));
+		value = MathUtils.clamp(value, min, max); // keep the value inside the new range
 		_updateHandleX();
 		return max;
 	}

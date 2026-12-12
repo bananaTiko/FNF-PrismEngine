@@ -330,6 +330,8 @@ class DarnellBlazinHandler
 	{
 		var dadPos:Int = FlxG.state.members.indexOf(dadGroup);
 		var bfPos:Int = FlxG.state.members.indexOf(boyfriendGroup);
+		//a group that is not on the state gives -1, and writing members[-1] throws
+		if(dadPos < 0 || bfPos < 0) return;
 		if(dadPos < bfPos) return;
 
 		FlxG.state.members[bfPos] = dadGroup;
@@ -340,6 +342,7 @@ class DarnellBlazinHandler
 	{
 		var dadPos:Int = FlxG.state.members.indexOf(dadGroup);
 		var bfPos:Int = FlxG.state.members.indexOf(boyfriendGroup);
+		if(dadPos < 0 || bfPos < 0) return;
 		if(dadPos > bfPos) return;
 
 		FlxG.state.members[bfPos] = dadGroup;

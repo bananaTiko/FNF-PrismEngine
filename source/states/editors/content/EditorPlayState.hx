@@ -278,6 +278,12 @@ class EditorPlayState extends MusicBeatSubstate
 	function startSong():Void
 	{
 		startingSong = false;
+		if(FlxG.sound.music == null)
+		{
+			//Nothing to play, go back to the editor instead of crashing here
+			endSong();
+			return;
+		}
 		@:privateAccess inst.loadEmbedded(FlxG.sound.music._sound);
 		inst.looped = false;
 		inst.onComplete = finishSong;
@@ -317,6 +323,12 @@ class EditorPlayState extends MusicBeatSubstate
 		notes = new FlxTypedGroup<Note>();
 		add(notes);
 
+		if(PlayState.SONG == null || PlayState.SONG.notes == null || PlayState.SONG.notes.length < 1 || _noteList == null)
+		{
+			songLength = 0;
+			return; //An empty chart used to crash on the line below, ESC still goes back
+		}
+
 		var daBpm:Float = (PlayState.SONG.notes[0].changeBPM == true) ? PlayState.SONG.notes[0].bpm : PlayState.SONG.bpm;
 		var oldNote:Note = null;
 
@@ -330,10 +342,17 @@ class EditorPlayState extends MusicBeatSubstate
 			var tempBpm:Float = daBpm;
 			for (secNum => section in PlayState.SONG.notes)
 			{
-				if(PlayState.SONG.notes[noteSec].changeBPM == true)
-					tempBpm = PlayState.SONG.notes[noteSec].bpm;
+				if(section == null)
+				{
+					cachedSectionTimes.push(secTime);
+					continue;
+				}
+				//Was reading section 0 for every section, so BPM changes were ignored here
+				if(section.changeBPM == true)
+					tempBpm = section.bpm;
 
-				secTime += Conductor.calculateCrochet(tempBpm) * (Math.round(4 * section.sectionBeats) / 4);
+				var beats:Float = (section.sectionBeats > 0 && !Math.isNaN(section.sectionBeats)) ? section.sectionBeats : 4;
+				secTime += Conductor.calculateCrochet(tempBpm) * (Math.round(4 * beats) / 4);
 				cachedSectionTimes.push(secTime);
 			}
 		}
@@ -502,7 +521,8 @@ class EditorPlayState extends MusicBeatSubstate
 		if(finishTimer != null)
 			finishTimer.destroy();
 
-		Conductor.songPosition = FlxG.sound.music.time = vocals.time = opponentVocals.time = startPos - Conductor.offset;
+		if(FlxG.sound.music != null)
+			Conductor.songPosition = FlxG.sound.music.time = vocals.time = opponentVocals.time = startPos - Conductor.offset;
 		close();
 	}
 	
@@ -712,7 +732,7 @@ class EditorPlayState extends MusicBeatSubstate
 		Conductor.songPosition = lastTime;
 
 		var spr:StrumNote = playerStrums.members[key];
-		if(spr != null && spr.animation.curAnim.name != 'confirm')
+		if(spr != null && (spr.animation.curAnim == null || spr.animation.curAnim.name != 'confirm'))
 		{
 			spr.playAnim('pressed');
 			spr.resetAnim = 0;

@@ -76,7 +76,7 @@ class SchoolErect extends BaseStage
 		{
 			case 'senpai-(pico-mix)' | 'senpai-erect':
 				FlxG.sound.playMusic(Paths.music('Lunchbox'), 0);
-				FlxG.sound.music.fadeIn(1, 0, 0.8);
+				if(FlxG.sound.music != null) FlxG.sound.music.fadeIn(1, 0, 0.8);
 			case 'roses-(pico-mix)' | 'roses-erect':
 				FlxG.sound.play(Paths.sound('ANGRY_TEXT_BOX'));
 		}
@@ -102,19 +102,22 @@ class SchoolErect extends BaseStage
 						return;
 					}
 					FlxG.sound.playMusic(Paths.music('Lunchbox'), 0);
-					FlxG.sound.music.fadeIn(1, 0, 0.8);
+					if(FlxG.sound.music != null) FlxG.sound.music.fadeIn(1, 0, 0.8);
 				}
 				case 2: {
-					FlxG.sound.music.pause();
+					//no music when the file is missing, so pause nothing
+					if(FlxG.sound.music != null) FlxG.sound.music.pause();
 				}
 				case 8: {
-					FlxG.sound.music.fadeIn(1, 0, 0.8);
-					FlxG.sound.music.resume();
+					if(FlxG.sound.music != null) {
+						FlxG.sound.music.fadeIn(1, 0, 0.8);
+						FlxG.sound.music.resume();
+					}
 				}
 			}
 		}
 		if(songName == "senpai-erect" && dialogueCount == 2){
-			FlxG.sound.music.pause();
+			if(FlxG.sound.music != null) FlxG.sound.music.pause();
 		}
 
 	}

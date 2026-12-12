@@ -56,7 +56,10 @@ class Wife3Scoring extends BaseScoreSystem
 
 	override function getAccuracy():Float
 	{
+		// -1 means "nothing judged yet" to every caller. A bad run can push the wife
+		// fraction below zero, and that is a real accuracy of 0, not missing data:
+		// returning -1 there made the HUD fall back to the engine's own percentage.
 		var acc:Float = getRawAccuracy();
-		return acc < 0 ? -1 : clamp01(acc);
+		return taps == 0 ? -1 : clamp01(acc);
 	}
 }

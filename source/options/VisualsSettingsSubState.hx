@@ -288,7 +288,7 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 					}
 				}
 				notesShown = true;
-				if(curOption.variable.startsWith('splash') && Math.abs(notes.members[0].y - noteY) < 25) playNoteSplashes();
+				if(curOption.variable.startsWith('splash') && notes.members.length > 0 && Math.abs(notes.members[0].y - noteY) < 25) playNoteSplashes();
 
 			default:
 				if(notesShown) 
@@ -347,6 +347,7 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 
 	function playNoteSplashes()
 	{
+		if(splashes.members.length < 1) return; //no columns, nothing to show
 		var rand:Int = 0;
 		if (splashes.members[0] != null && splashes.members[0].maxAnims > 1)
 			rand = FlxG.random.int(0, splashes.members[0].maxAnims - 1); // For playing the same random animation on all 4 splashes

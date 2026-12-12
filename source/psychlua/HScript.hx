@@ -235,7 +235,7 @@ class HScript extends Iris
 		});
 		set('debugPrint', function(text:String, ?color:FlxColor = null) {
 			if(color == null) color = FlxColor.WHITE;
-			PlayState.instance.addTextToDebug(text, color);
+			if(PlayState.instance != null) PlayState.instance.addTextToDebug(text, color);
 		});
 		set('getModSetting', function(saveTag:String, ?modName:String = null) {
 			if(modName == null)
@@ -350,9 +350,10 @@ class HScript extends Iris
 		#if LUA_ALLOWED
 		set('createGlobalCallback', function(name:String, func:Dynamic)
 		{
-			for (script in PlayState.instance.luaArray)
-				if(script != null && script.lua != null && !script.closed)
-					Lua_helper.add_callback(script.lua, name, func);
+			if(PlayState.instance != null)
+				for (script in PlayState.instance.luaArray)
+					if(script != null && script.lua != null && !script.closed)
+						Lua_helper.add_callback(script.lua, name, func);
 
 			FunkinLua.customFunctions.set(name, func);
 		});
@@ -486,6 +487,11 @@ class HScript extends Iris
 
 		try {
 			var func:Dynamic = interp.variables.get(funcToRun); // function signature
+			//`exists` is also true for a plain variable, and calling that is a hard crash
+			if (!Reflect.isFunction(func)) {
+				Iris.error('$funcToRun is not a function', this.interp.posInfos());
+				return null;
+			}
 			final ret = Reflect.callMethod(null, func, args ?? []);
 			return {funName: funcToRun, signature: func, returnValue: ret};
 		}

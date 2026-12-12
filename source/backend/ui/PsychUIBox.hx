@@ -228,6 +228,7 @@ class PsychUIBox extends FlxSpriteGroup
 	public var tabHeight:Int = 20;
 	public function updateTabs()
 	{
+		if(tabs == null || tabs.length < 1) return; // a box built without tabs divides by zero otherwise
 		var wid:Int = Std.int(bg.width / tabs.length);
 		for (num => tab in tabs)
 		{

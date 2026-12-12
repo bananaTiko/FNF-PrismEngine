@@ -272,6 +272,10 @@ if (_song.gameOverChar == null || _song.gameOverChar.trim().length < 1)
 
 	function updateABotEye(finishInstantly:Bool = false)
 	{
+		// a chart with no sections made the bound below -1, and the read threw
+		if (PlayState.SONG.notes == null || PlayState.SONG.notes.length < 1)
+			return;
+
 		@:privateAccess // lol
 		if (PlayState.SONG.notes[
 			Std.int(FlxMath.bound(PlayState.instance.curSection, 0, PlayState.SONG.notes.length - 1))

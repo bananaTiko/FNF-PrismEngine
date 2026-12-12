@@ -103,6 +103,10 @@ class Philly extends BaseStage
 		switch(eventName)
 		{
 			case "Philly Glow":
+				// the sprites only exist after eventPushed(), and an event fired by script skips it
+				if(phillyGlowGradient == null || blammedLightsBlack == null || phillyWindowEvent == null || phillyGlowParticles == null)
+					return;
+
 				if(flValue1 == null || flValue1 <= 0) flValue1 = 0;
 				var lightId:Int = Math.round(flValue1);
 

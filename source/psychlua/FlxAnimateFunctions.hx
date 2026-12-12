@@ -10,12 +10,18 @@ class FlxAnimateFunctions
 		var lua:State = funk.lua;
 		Lua_helper.add_callback(lua, "makeFlxAnimateSprite", function(tag:String, ?x:Float = 0, ?y:Float = 0, ?loadFolder:String = null) {
 			tag = tag.replace('.', '');
-			var lastSprite = MusicBeatState.getVariables().get(tag);
+			var lastSprite:Dynamic = MusicBeatState.getVariables().get(tag);
 			if(lastSprite != null)
 			{
-				lastSprite.kill();
-				PlayState.instance.remove(lastSprite);
-				lastSprite.destroy();
+				//The tag may hold something that is not a sprite at all
+				if(Std.isOfType(lastSprite, flixel.FlxBasic))
+				{
+					var old:flixel.FlxBasic = cast lastSprite;
+					old.kill();
+					if(PlayState.instance != null) PlayState.instance.remove(old);
+					old.destroy();
+				}
+				MusicBeatState.getVariables().remove(tag);
 			}
 
 			var mySprite:ModchartAnimateSprite = new ModchartAnimateSprite(x, y);
@@ -56,7 +62,9 @@ class FlxAnimateFunctions
 				var strIndices:Array<String> = cast (indices, String).trim().split(',');
 				var myIndices:Array<Int> = [];
 				for (i in 0...strIndices.length) {
-					myIndices.push(Std.parseInt(strIndices[i]));
+					//A junk entry gives no number, so it is left out of the frame list
+					var parsed:Dynamic = Std.parseInt(strIndices[i].trim());
+					if (parsed != null) myIndices.push(cast parsed);
 				}
 				indices = myIndices;
 			}

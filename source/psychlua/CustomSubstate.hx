@@ -19,6 +19,9 @@ class CustomSubstate extends MusicBeatSubstate
 	
 	public static function openCustomSubstate(name:String, ?pauseGame:Bool = false)
 	{
+		//Called from a script outside a song: there is nothing to open it on.
+		if(PlayState.instance == null) return;
+
 		if(pauseGame)
 		{
 			FlxG.camera.followLerp = 0;
@@ -27,7 +30,7 @@ class CustomSubstate extends MusicBeatSubstate
 			PlayState.instance.paused = true;
 			if(FlxG.sound.music != null) {
 				FlxG.sound.music.pause();
-				PlayState.instance.vocals.pause();
+				if(PlayState.instance.vocals != null) PlayState.instance.vocals.pause();
 			}
 		}
 		PlayState.instance.openSubState(new CustomSubstate(name));
@@ -35,7 +38,7 @@ class CustomSubstate extends MusicBeatSubstate
 
 	public static function closeCustomSubstate()
 	{
-		if(instance != null)
+		if(instance != null && PlayState.instance != null)
 		{
 			PlayState.instance.closeSubState();
 			return true;

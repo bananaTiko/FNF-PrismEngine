@@ -102,11 +102,12 @@ class MallXmasErect extends BaseStage
 
 	function everyoneDance()
 	{
-		if(!VsliceOptions.LOW_QUALITY)
+		//createPost() builds santa, so a countdown tick can get here before he exists
+		if(!VsliceOptions.LOW_QUALITY && upperBoppers != null)
 			upperBoppers.dance(true);
 
-		bottomBoppers.dance(true);
-		santa.dance(true);
+		if(bottomBoppers != null) bottomBoppers.dance(true);
+		if(santa != null) santa.dance(true);
 	}
 
 	function eggnogEndCutscene()

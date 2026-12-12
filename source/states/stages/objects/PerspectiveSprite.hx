@@ -62,6 +62,8 @@ class PerspectiveSprite extends FlxTypedSpriteGroup<FlxSprite>
 	public function updateSkew(?targetCam:FlxCamera):Void
 	{
 		if (targetCam == null) targetCam = FlxG.camera;
+		//the skew divides by the height, and the sprite has no graphic until the stage gives it one
+		if (sprite == null || sprite.height <= 0) return;
 
 		// Correct for the different scroll factors so both points stay put on screen.
 		correctedBottom.set(bottomObj.x + (targetCam.scroll.x * (sprite.scrollFactor.x - bottomObj.scrollFactor.x)),
@@ -82,6 +84,14 @@ class PerspectiveSprite extends FlxTypedSpriteGroup<FlxSprite>
 		// Align the sprite's bottom-centre to the bottom point.
 		sprite.x = correctedBottom.x - sprite.width / 2;
 		sprite.y = correctedBottom.y - sprite.height;
+	}
+
+	override public function destroy():Void
+	{
+		//the two points come from the shared pool, so give them back
+		correctedBottom.put();
+		correctedTop.put();
+		super.destroy();
 	}
 
 	override public function isOnScreen(?camera:FlxCamera):Bool

@@ -353,7 +353,9 @@ class MobileScaleMode extends BaseScaleMode
 		enabled = Value;
 		active = Value && ratioAxis == FlxAxes.X;
 
-		if (instance != null)
+		//The first assignment happens in the constructor, before FlxGame puts a stage in place,
+		//so the stage is checked before it is measured.
+		if (instance != null && FlxG.stage != null)
 		{
 			instance.horizontalAlign = active ? LEFT : CENTER;
 			instance.verticalAlign = active ? TOP : CENTER;

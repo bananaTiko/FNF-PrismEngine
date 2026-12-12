@@ -30,6 +30,7 @@ class BarVisualizer extends FlxSpriteGroup
 	{
 		super(x, y);
 
+		if (bandCount < 1) bandCount = 1;
 		this.barWidth = barWidth;
 		this.barHeight = barHeight;
 		this.barGap = barGap;

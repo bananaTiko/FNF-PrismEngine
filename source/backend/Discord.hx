@@ -24,6 +24,7 @@ class DiscordClient
 	public static var clientID(default, set):String = _defaultID;
 	private static var presence:RichPresence = new RichPresence();
 	private static var listeningForUpdates:Bool = false;
+	private static var listeningForClose:Bool = false;
 
 	public static function check()
 	{
@@ -43,9 +44,14 @@ class DiscordClient
 		if (!isInitialized && ClientPrefs.data.discordRPC)
 			initialize();
 
-		Application.current.window.onClose.add(function() {
-			if(isInitialized) shutdown();
-		});
+		// prepare() runs more than once, and each add() would keep another listener
+		if(!listeningForClose)
+		{
+			listeningForClose = true;
+			Application.current.window.onClose.add(function() {
+				if(isInitialized) shutdown();
+			});
+		}
 	}
 
 	public dynamic static function shutdown()

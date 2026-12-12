@@ -30,7 +30,8 @@ class SchoolEvil extends BaseStage
 		setDefaultGF('gf-pixel');
 
 		FlxG.sound.playMusic(Paths.music('LunchboxScary'), 0);
-		FlxG.sound.music.fadeIn(1, 0, 0.8);
+		// a missing music file leaves no music to fade
+		if(FlxG.sound.music != null) FlxG.sound.music.fadeIn(1, 0, 0.8);
 		if(isStoryMode && !seenCutscene)
 		{
 			initDoof();
@@ -50,7 +51,8 @@ class SchoolEvil extends BaseStage
 		switch(eventName)
 		{
 			case "Trigger BG Ghouls":
-				if(!ClientPrefs.data.lowQuality)
+				// the sprite only exists after eventPushed(), and an event fired by script skips it
+				if(!ClientPrefs.data.lowQuality && bgGhouls != null)
 				{
 					bgGhouls.dance(true);
 					bgGhouls.visible = true;

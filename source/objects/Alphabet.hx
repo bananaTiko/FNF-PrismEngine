@@ -312,6 +312,8 @@ class Alphabet extends FlxSpriteGroup
 	{
 		var lastX:Float = scale.x;
 		var lastY:Float = scale.y;
+		if(lastX == 0) lastX = 1;
+		if(lastY == 0) lastY = 1;
 		if(newY == null) newY = newX;
 		@:bypassAccessor
 			scaleX = newX;
@@ -327,7 +329,8 @@ class Alphabet extends FlxSpriteGroup
 	{
 		if (value == scaleX) return value;
 
-		var ratio:Float = value / scale.x;
+		//Scaling up from 0 has no ratio: the letters are rebuilt at their base position
+		var ratio:Float = (scale.x != 0) ? value / scale.x : 1;
 		scale.x = value;
 		scaleX = value;
 		softReloadLetters(ratio, 1);
@@ -338,7 +341,7 @@ class Alphabet extends FlxSpriteGroup
 	{
 		if (value == scaleY) return value;
 
-		var ratio:Float = value / scale.y;
+		var ratio:Float = (scale.y != 0) ? value / scale.y : 1;
 		scale.y = value;
 		scaleY = value;
 		softReloadLetters(1, ratio);
@@ -475,9 +478,12 @@ class Alphabet extends FlxSpriteGroup
 			}
 		}
 
+		//A row with no letters has no measured width, and a zero scale cannot divide
+		var scaleForRow:Float = (scale.x != 0) ? scale.x : 1;
 		for (letter in letters)
 		{
-			letter.rowWidth = rowData[letter.row] / scale.x;
+			var rowW:Float = (letter.row >= 0 && letter.row < rowData.length) ? rowData[letter.row] : 0;
+			letter.rowWidth = rowW / scaleForRow;
 		}
 
 		if(letters.length > 0) rows++;
