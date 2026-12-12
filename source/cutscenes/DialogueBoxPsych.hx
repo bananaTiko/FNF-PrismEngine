@@ -380,9 +380,7 @@ class DialogueBoxPsych extends FlxSpriteGroup
 
 		daText.text = curDialogue.text;
 		//Week 6's box expects its dark red lettering, not the white speech-bubble text.
-		if(isPixelStyle)
-			for(letter in daText.members)
-				cast(letter, FlxSprite).color = 0xFF3F2021;
+		if(isPixelStyle) paintLetters(0xFF3F2021);
 		daText.delay = curDialogue.speed;
 		daText.sound = curDialogue.sound;
 		if(daText.sound == null || daText.sound.trim() == '') daText.sound = 'dialogue';
@@ -405,6 +403,20 @@ class DialogueBoxPsych extends FlxSpriteGroup
 		if(nextDialogueThing != null) {
 			nextDialogueThing();
 		}
+	}
+
+	/**
+	 * Colours the dialogue text. The alphabet keeps its sprites in `letters`, and draws a single
+	 * `fontText` instead for languages the bitmap atlas cannot spell, so both are painted here.
+	 * This used to walk the group's `members` with a cast, which threw when a member was null.
+	 */
+	function paintLetters(color:FlxColor):Void
+	{
+		if(daText == null) return;
+
+		if(daText.fontText != null) daText.fontText.color = color;
+		for(letter in daText.letters)
+			if(letter != null) letter.color = color;
 	}
 
 	public static function parseDialogue(path:String):DialogueFile {

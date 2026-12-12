@@ -84,6 +84,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The pixel dialogue box no longer crashes when a line starts. The dark red lettering walked the
+  group's members with a cast, which threw on a member that was null. It now colours the alphabet's
+  own letters and the font text that non-Latin languages use.
+- Favourite Songs Menu Theme reaches every menu, not just the main one. The exits from a finished
+  song, a game over, the pause menu, the chart editor and the other editors all started `freakyMenu`
+  themselves, so the menus after them played the stock track. They now start the same track the
+  menus pick.
 - Starring a song in Freeplay now reaches the menu music. `ensureMenuMusic()` only started a
   track when none was playing, so `freakyMenu` stayed until something rebuilt the music, even with
   `Favourite Songs Menu Theme` on. It now swaps when the picked favourite changes, at the volume

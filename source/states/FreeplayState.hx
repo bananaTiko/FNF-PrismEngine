@@ -660,7 +660,7 @@ class FreeplayState extends MusicBeatState
 				player.playingMusic = false;
 				player.switchPlayMusic();
 
-				FlxG.sound.playMusic(Paths.music('freakyMenu'), 0);
+				FlxG.sound.playMusic(MusicBeatState.menuMusicTrack(), 0);
 				if (FlxG.sound.music != null) FlxTween.tween(FlxG.sound.music, {volume: 1}, 1);
 			}
 			else 

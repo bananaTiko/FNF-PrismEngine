@@ -413,7 +413,7 @@ class NoteOffsetState extends MusicBeatState
 				else if (FlxG.sound.music != null)
 					FlxG.sound.music.volume = 0;
 			}
-			else FlxG.sound.playMusic(Paths.music('freakyMenu'));
+			else FlxG.sound.playMusic(MusicBeatState.menuMusicTrack());
 			FlxG.mouse.visible = false;
 		}
 
