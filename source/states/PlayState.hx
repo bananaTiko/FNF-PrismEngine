@@ -323,6 +323,17 @@ class PlayState extends MusicBeatState
 
 	// Less laggy controls
 	private var keysArray:Array<String>;
+	// keysCheck() runs every frame, so the three lane flags live here and are reused:
+	// building them fresh was 3 allocations per frame for 4 booleans each.
+	private var holdArray:Array<Bool> = [];
+	private var pressArray:Array<Bool> = [];
+	private var releaseArray:Array<Bool> = [];
+	private var anyHold:Bool = false;
+	private var anyPress:Bool = false;
+	private var anyRelease:Bool = false;
+	// The time bar text only changes once a second, so keep the last value it was built from.
+	private var timeBarSeconds:Int = -1;
+	private var timeBarType:String = '';
 	public var songName:String;
 
 	// Callbacks for stages
@@ -2255,8 +2266,15 @@ class PlayState extends MusicBeatState
 			var secondsTotal:Int = Math.floor(songCalc / 1000);
 			if(secondsTotal < 0) secondsTotal = 0;
 
-			if(ClientPrefs.data.timeBarType != 'Song Name')
+			var barType:String = ClientPrefs.data.timeBarType;
+			// formatTime() concatenates a new string, and the value only changes once a
+			// second, so skip the rebuild until the second (or the bar type) changes.
+			if(barType != 'Song Name' && (secondsTotal != timeBarSeconds || barType != timeBarType))
+			{
 				timeTxt.text = FlxStringUtil.formatTime(secondsTotal, false);
+				timeBarSeconds = secondsTotal;
+				timeBarType = barType;
+			}
 		}
 
 		if (camZooming)
@@ -3508,21 +3526,39 @@ class PlayState extends MusicBeatState
 		return hscriptArray != null && hscriptArray.length > 0;
 	}
 
+	/** Grows or trims a reused boolean lane list to `length`, filling new slots with `fill`. */
+	private static inline function syncBoolArray(arr:Array<Bool>, length:Int, fill:Bool):Void
+	{
+		while(arr.length < length) arr.push(fill);
+		while(arr.length > length) arr.pop();
+	}
+
 	private function keysCheck():Void
 	{
 		// HOLDING
-		var holdArray:Array<Bool> = [];
-		var pressArray:Array<Bool> = [];
-		var releaseArray:Array<Bool> = [];
-		for (key in keysArray)
-		{
-			holdArray.push(controls.pressed(key));
-			pressArray.push(controls.justPressed(key));
-			releaseArray.push(controls.justReleased(key));
-		}
+		var laneCount:Int = keysArray.length;
+		syncBoolArray(holdArray, laneCount, false);
+		syncBoolArray(pressArray, laneCount, false);
+		syncBoolArray(releaseArray, laneCount, false);
 
+		anyHold = anyPress = anyRelease = false;
+		for (lane in 0...laneCount)
+		{
+			var key:String = keysArray[lane];
+			var held:Bool = controls.pressed(key);
+			var pressed:Bool = controls.justPressed(key);
+			var released:Bool = controls.justReleased(key);
+
+			holdArray[lane] = held;
+			pressArray[lane] = pressed;
+			releaseArray[lane] = released;
+
+			if(held) anyHold = true;
+			if(pressed) anyPress = true;
+			if(released) anyRelease = true;
+		}
 		// TO DO: Find a better way to handle controller inputs, this should work for now
-		if(controls.controllerMode && pressArray.contains(true))
+		if(controls.controllerMode && anyPress)
 			for (i in 0...pressArray.length)
 				if(pressArray[i] && strumsBlocked[i] != true)
 					keyPressed(i);
@@ -3556,7 +3592,7 @@ class PlayState extends MusicBeatState
 				}
 			}
 
-			if (!holdArray.contains(true) || endingSong)
+			if (!anyHold || endingSong)
 				playerDance();
 
 			#if ACHIEVEMENTS_ALLOWED
@@ -3565,7 +3601,7 @@ class PlayState extends MusicBeatState
 		}
 
 		// TO DO: Find a better way to handle controller inputs, this should work for now
-		if((controls.controllerMode || strumsBlocked.contains(true)) && releaseArray.contains(true))
+		if((controls.controllerMode || strumsBlocked.contains(true)) && anyRelease)
 			for (i in 0...releaseArray.length)
 				if(releaseArray[i] || strumsBlocked[i] == true)
 					keyReleased(i);
