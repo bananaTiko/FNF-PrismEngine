@@ -30,6 +30,10 @@ class MusicPlayer extends FlxGroup
 
 	var wasPlaying:Bool;
 
+	//What songTxt currently shows, so the text is only rebuilt when it changes.
+	var labelSong:String = null;
+	var labelPlaying:Bool = false;
+
 	var holdPitchTime:Float = 0;
 	var playbackRate(default, set):Float = 1;
 
@@ -92,10 +96,17 @@ class MusicPlayer extends FlxGroup
 		}
 
 		var songName:String = instance.songs[FreeplayState.curSelected].songName;
-		if (playing && !wasPlaying)
-			songTxt.text = Language.getPhrase('musicplayer_playing', 'PLAYING: {1}', [songName]);
-		else
-			songTxt.text = Language.getPhrase('musicplayer_paused', 'PLAYING: {1} (PAUSED)', [songName]);
+		//Same rule as before: the "playing" label is only shown on the first frame after
+		//playback starts, and the paused one whenever `wasPlaying` is set.
+		var playingLabel:Bool = playing && !wasPlaying;
+		if (labelSong != songName || labelPlaying != playingLabel)
+		{
+			labelSong = songName;
+			labelPlaying = playingLabel;
+			songTxt.text = playingLabel
+				? Language.getPhrase('musicplayer_playing', 'PLAYING: {1}', [songName])
+				: Language.getPhrase('musicplayer_paused', 'PLAYING: {1} (PAUSED)', [songName]);
+		}
 
 		//if(FlxG.keys.justPressed.K) trace('Time: ${FreeplayState.vocals.time}, Playing: ${FreeplayState.vocals.playing}');
 
