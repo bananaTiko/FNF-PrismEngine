@@ -54,6 +54,25 @@ class Achievements {
 		createAchievement('hype',					{name: "Hyperactive", description: "Finish a Song without going back to Idle."});
 		createAchievement('two_keys',				{name: "Just the Two of Us", description: "Finish a Song pressing only two keys."});
 		createAchievement('toastie',				{name: "Toaster Gamer", description: "Have you tried to run the game on a toaster?"});
+
+		//Judgement and accuracy achievements (names follow the official FNF list).
+		createAchievement('sicko_mode',			{name: "SICK-O mode", description: "Finish a Song Only Getting Sick."});
+		createAchievement('shitty',				{name: "shitty", description: "Finish a Song Only Getting Shit."});
+		createAchievement('nice',					{name: "nice", description: "Complete a Song with a rating of 69%."});
+		createAchievement('ur_worse',				{name: "Sorry, but how?", description: "Complete a Song with a rating lower than 5%."});
+		createAchievement('hard_nomiss',			{name: "Number 1 In the Hood G", description: "Finish a song on Hard with no Misses."});
+		createAchievement('hard_50miss',			{name: "Bottom of the barrel", description: "Finish a song on Hard with 50 Misses."});
+
+		//Input and option achievements.
+		createAchievement('one_key',				{name: "One is the loneliest number", description: "Finish a Song pressing only one key."});
+		createAchievement('zero',					{name: "Zero", description: "Finish a Song without pressing a key."});
+		createAchievement('middle_man',			{name: "Middle Man", description: "Use MiddleScroll."});
+		createAchievement('down_dude',			{name: "Down Dude", description: "Use DownScroll."});
+		createAchievement('muti_maniac',			{name: "Muti-maniac", description: "DownScroll And MiddleScroll at the Same time?"});
+		createAchievement('you_play_like_this',	{name: "You Play Like this?", description: "Disable hud and somehow beat a level."});
+		createAchievement('beef_gamer',			{name: "Beef Gamer", description: "RTX ONNNNNNNNNNNNNNNNNN."});
+		createAchievement('you_enjoy_this',		{name: "You enjoy this?", description: "Hold down a note for 20 seconds."});
+		createAchievement('retro_rapper',			{name: "Retro Rapper", description: "Play and beat a level as Pixel BF."});
 		#if BASE_GAME_FILES
 		createAchievement('debugger',				{name: "Debugger", description: "Beat the \"Test\" Stage from the Chart Editor.", hidden: true});
 		#end
