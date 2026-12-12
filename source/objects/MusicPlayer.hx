@@ -37,6 +37,12 @@ class MusicPlayer extends FlxGroup
 	var holdPitchTime:Float = 0;
 	var playbackRate(default, set):Float = 1;
 
+	var playbackLabel:String = null;
+	//positionSong() reads the text widths, so it only has to run after a label changed or
+	//the window was resized, not every frame.
+	var layoutDirty:Bool = true;
+	var layoutWidth:Float = -1;
+
 	public function new(instance:FreeplayState)
 	{
 		super();
@@ -106,6 +112,7 @@ class MusicPlayer extends FlxGroup
 			songTxt.text = playingLabel
 				? Language.getPhrase('musicplayer_playing', 'PLAYING: {1}', [songName])
 				: Language.getPhrase('musicplayer_paused', 'PLAYING: {1} (PAUSED)', [songName]);
+			layoutDirty = true;
 		}
 
 		//if(FlxG.keys.justPressed.K) trace('Time: ${FreeplayState.vocals.time}, Playing: ${FreeplayState.vocals.playing}');
@@ -217,7 +224,12 @@ class MusicPlayer extends FlxGroup
 			}
 		}
 
-		positionSong();
+		if (layoutDirty || layoutWidth != FlxG.width)
+		{
+			layoutDirty = false;
+			layoutWidth = FlxG.width;
+			positionSong();
+		}
 		updateTimeTxt();
 		updatePlaybackTxt();
 	}
@@ -313,7 +325,12 @@ class MusicPlayer extends FlxGroup
 
 			text = playbackRate;
 		}
-		playbackTxt.text = text + 'x';
+		text += 'x';
+		//The rate only moves on a key press, so the same label is not written again.
+		if (text == playbackLabel) return;
+		playbackLabel = text;
+		playbackTxt.text = text;
+		layoutDirty = true;
 	}
 
 	function positionSong() 
@@ -377,6 +394,7 @@ class MusicPlayer extends FlxGroup
 		timeLabelLength = length;
 		var text = FlxStringUtil.formatTime(position, false) + ' / ' + FlxStringUtil.formatTime(length, false);
 		timeTxt.text = '< ' + text + ' >';
+		layoutDirty = true;
 	}
 
 	function setPlaybackRate() 
