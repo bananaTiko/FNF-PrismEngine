@@ -22,8 +22,10 @@ class PlayStats
 	public static function load():Void
 	{
 		if (loaded) return;
-		loaded = true;
+		//Only mark it loaded once the save is open. Marking it first meant an early call
+		//left the stats at 0, and the next save() wrote those zeros over the stored ones.
 		if (FlxG.save == null || FlxG.save.data == null) return;
+		loaded = true;
 
 		var saved:Dynamic = Reflect.field(FlxG.save.data, SAVE_KEY);
 		if (saved == null) return;

@@ -45,6 +45,15 @@ class VolumeBox extends FlxSoundTray
 		scaleX = scaleY = 1;
 		_bars = [];
 
+		//A mod pack or an older asset set can ship without the tray art. The stock code
+		//dereferenced it at boot, before the title screen.
+		if(Paths.image('soundtray/volumebox') == null)
+		{
+			FlxG.log.warn('soundtray/volumebox is missing, the volume tray stays hidden.');
+			visible = false;
+			return;
+		}
+
 		addChild(makeBitmap('soundtray/volumebox', 0, 0));
 
 		// Faint full bar underneath, so the empty slots still read as a meter.
@@ -125,7 +134,11 @@ class VolumeBox extends FlxSoundTray
 	override public function screenCenter():Void
 	{
 		// The stock version centers an assumed 80px box; ours has to use the real art.
-		if (boxWidth <= 0) boxWidth = Paths.image('soundtray/volumebox').width * GRAPHIC_SCALE;
+		if (boxWidth <= 0)
+		{
+			var art = Paths.image('soundtray/volumebox');
+			boxWidth = (art != null ? art.width : 80) * GRAPHIC_SCALE;
+		}
 		x = 0.5 * (Lib.current.stage.stageWidth - boxWidth) - FlxG.game.x;
 	}
 

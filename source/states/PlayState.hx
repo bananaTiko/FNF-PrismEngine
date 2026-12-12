@@ -2150,7 +2150,7 @@ class PlayState extends MusicBeatState
 		var checkVocals = [vocals, opponentVocals];
 		for (voc in checkVocals)
 		{
-			if (FlxG.sound.music.time < vocals.length)
+			if (FlxG.sound.music.time < voc.length)
 			{
 				voc.time = FlxG.sound.music.time;
 				#if FLX_PITCH voc.pitch = playbackRate; #end
@@ -2320,7 +2320,12 @@ class PlayState extends MusicBeatState
 						while(i < notes.length)
 						{
 							var daNote:Note = notes.members[i];
-							if(daNote == null) continue;
+							if(daNote == null)
+							{
+								//A group can hold null slots; without i++ this loop would spin forever.
+								i++;
+								continue;
+							}
 
 							var strumGroup:FlxTypedGroup<StrumNote> = playerStrums;
 							if(!daNote.mustPress) strumGroup = opponentStrums;
@@ -3178,12 +3183,13 @@ class PlayState extends MusicBeatState
 
 		if (!ClientPrefs.data.comboStacking && comboGroup.members.length > 0)
 		{
-			for (spr in comboGroup)
+			//Splice the members out, so the group really shrinks. remove() alone
+			//leaves null slots behind, and this group is iterated every frame.
+			while(comboGroup.members.length > 0)
 			{
-				if(spr == null) continue;
-
-				comboGroup.remove(spr);
-				spr.destroy();
+				var oldSpr:FlxSprite = comboGroup.members[0];
+				comboGroup.remove(oldSpr, true);
+				if(oldSpr != null) oldSpr.destroy();
 			}
 		}
 
@@ -3297,6 +3303,7 @@ class PlayState extends MusicBeatState
 			FlxTween.tween(timingSpr, {alpha: 0}, 0.2 / playbackRate, {
 				onComplete: function(tween:FlxTween)
 				{
+										comboGroup.remove(timingSpr, true);
 					timingSpr.destroy();
 				},
 				startDelay: Conductor.crochet * 0.001 / playbackRate
@@ -3333,6 +3340,7 @@ class PlayState extends MusicBeatState
 			FlxTween.tween(numScore, {alpha: 0}, 0.2 / playbackRate, {
 				onComplete: function(tween:FlxTween)
 				{
+					comboGroup.remove(numScore, true);
 					numScore.destroy();
 				},
 				startDelay: Conductor.crochet * 0.002 / playbackRate
@@ -3349,6 +3357,8 @@ class PlayState extends MusicBeatState
 		FlxTween.tween(comboSpr, {alpha: 0}, 0.2 / playbackRate, {
 			onComplete: function(tween:FlxTween)
 			{
+				comboGroup.remove(comboSpr, true);
+				comboGroup.remove(rating, true);
 				comboSpr.destroy();
 				rating.destroy();
 			},

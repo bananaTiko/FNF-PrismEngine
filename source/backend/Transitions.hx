@@ -71,6 +71,10 @@ class Transitions
 	/** Transition played while a state is being entered. */
 	public static function playIn():Void
 	{
+		//A fade-in never finishes a state change. Drop a callback that an interrupted
+		//fade-out left behind, or its close() would switch state a second time.
+		CustomFadeTransition.finishCallback = null;
+
 		if(ClientPrefs.data.transition == NONE) return;
 
 		#if HSCRIPT_ALLOWED

@@ -374,7 +374,7 @@ class Character extends FlxSprite
 			specialAnim = false;
 			dance();
 		}
-		else if (getAnimationName().endsWith('miss') && isAnimationFinished())
+		else if (animationNameSafe().endsWith('miss') && isAnimationFinished())
 		{
 			dance();
 			finishAnimation();
@@ -394,10 +394,10 @@ class Character extends FlxSprite
 					animationNotes.shift();
 				}
 				if(curCharacter == 'otis-speaker') updateMuzzleFlash(elapsed);
-				if(isAnimationFinished()) playAnim(getAnimationName(), false, false, animation.curAnim.frames.length - 3);
+				if(isAnimationFinished()) playAnim(animationNameSafe(), false, false, animation.curAnim.frames.length - 3);
 		}
 
-		if (getAnimationName().startsWith('sing')) holdTimer += elapsed;
+		if (animationNameSafe().startsWith('sing')) holdTimer += elapsed;
 		else if(isPlayer) holdTimer = 0;
 
 		if (!isPlayer && holdTimer >= Conductor.stepCrochet * (0.0011 #if FLX_PITCH / (FlxG.sound.music != null ? FlxG.sound.music.pitch : 1) #end) * singDuration)
@@ -406,7 +406,7 @@ class Character extends FlxSprite
 			holdTimer = 0;
 		}
 
-		var name:String = getAnimationName();
+		var name:String = animationNameSafe();
 		if(isAnimationFinished() && hasAnimation('$name-loop'))
 			playAnim('$name-loop');
 
@@ -422,6 +422,13 @@ class Character extends FlxSprite
 	inline public function getAnimationName():String
 	{
 		return _lastPlayedAnimation;
+	}
+
+	/** `getAnimationName()` before any animation ran. Scripts and stage code can start one
+	 *  outside `playAnim`, so the name can still be null when `update` reads it. */
+	inline function animationNameSafe():String
+	{
+		return _lastPlayedAnimation != null ? _lastPlayedAnimation : '';
 	}
 
 	/**

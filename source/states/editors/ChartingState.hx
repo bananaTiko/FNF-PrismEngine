@@ -1224,7 +1224,8 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 					{
 						if(note == null) continue;
 			
-						while(cachedSectionTimes[noteSec + 1] <= note.strumTime)
+						//Guard the read: a note can sit at or after the last section time.
+			while(cachedSectionTimes.length > noteSec + 1 && cachedSectionTimes[noteSec + 1] <= note.strumTime)
 						{
 							noteSec++;
 							nextSectionTime = cachedSectionTimes[noteSec + 1];
@@ -4732,7 +4733,8 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		{
 			if(note == null) continue;
 
-			while(cachedSectionTimes[noteSec + 1] <= note.strumTime)
+			//Guard the read: a note can sit at or after the last section time.
+			while(cachedSectionTimes.length > noteSec + 1 && cachedSectionTimes[noteSec + 1] <= note.strumTime)
 			{
 				noteSec++;
 				nextSectionTime = cachedSectionTimes[noteSec + 1];
@@ -4847,8 +4849,12 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 				noteSec++;
 				oldNextSectionTime = oldTimes[noteSec + 1];
 				oldCurSectionTime = oldTimes[noteSec];
-				nextSectionTime = cachedSectionTimes[noteSec + 1];
-				curSectionTime = cachedSectionTimes[noteSec];
+				//Same guard as above: the failsafe below ran after these reads.
+				if(noteSec + 1 < cachedSectionTimes.length)
+				{
+					nextSectionTime = cachedSectionTimes[noteSec + 1];
+					curSectionTime = cachedSectionTimes[noteSec];
+				}
 
 				if(noteSec + 1 >= cachedSectionTimes.length)
 				{

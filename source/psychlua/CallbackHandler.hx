@@ -20,7 +20,10 @@ class CallbackHandler
 				if(last == null || last.lua != l)
 				{
 					//trace('looping thru scripts');
-					for (script in PlayState.instance.luaArray)
+					var game:PlayState = PlayState.instance;
+					if(game == null || game.luaArray == null) return 0;
+
+					for (script in game.luaArray)
 						if(script != FunkinLua.lastCalledScript && script != null && script.lua == l)
 						{
 							//trace('found script');

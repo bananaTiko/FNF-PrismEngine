@@ -157,7 +157,8 @@ class PrismScript extends HScript
 
 		// Header work that must happen before the script body runs.
 		loadHeader();
-		for (lib in libs) useLib(lib);
+		for (lib in libs)
+			if(!useLib(lib)) trace('prism: $filePath: unknown lib "$lib"');
 	}
 
 	function loadHeader():Void

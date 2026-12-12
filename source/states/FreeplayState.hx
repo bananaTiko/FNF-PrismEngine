@@ -686,7 +686,14 @@ class FreeplayState extends MusicBeatState
 				Mods.currentModDirectory = songs[curSelected].folder;
 				var previewSong:String = currentChartSongName().toLowerCase();
 				var poop:String = Highscore.formatSong(previewSong, curDifficulty);
-				Song.loadFromJson(poop, previewSong);
+				try Song.loadFromJson(poop, previewSong)
+				catch(e:haxe.Exception)
+				{
+					//A week can list a song whose chart is missing; do not throw on SPACE.
+					trace('ERROR! ${e.message}');
+					FlxG.sound.play(Paths.sound('cancelMenu'));
+					return;
+				}
 				if (PlayState.SONG.needsVoices)
 				{
 					vocals = new FlxSound();
@@ -988,7 +995,7 @@ class FreeplayState extends MusicBeatState
 		
 		var savedDiff:String = songs[curSelected].lastDifficulty;
 		var lastDiff:Int = Difficulty.list.indexOf(lastDifficultyName);
-		if(savedDiff != null && !Difficulty.list.contains(savedDiff) && Difficulty.list.contains(savedDiff))
+		if(savedDiff != null && Difficulty.list.contains(savedDiff))
 			curDifficulty = Math.round(Math.max(0, Difficulty.list.indexOf(savedDiff)));
 		else if(lastDiff > -1)
 			curDifficulty = lastDiff;

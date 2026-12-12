@@ -1658,7 +1658,12 @@ class FunkinLua {
 				#else
 				luaTrace('$scriptName\n$resultStr', true, false, FlxColor.RED);
 				#end
+				Lua.close(lua);
 				lua = null;
+				//Mark it closed so callOnLuas prunes it, and drop it from the running list.
+				//Leaving it open leaked the Lua state and kept a dead script in every callback.
+				closed = true;
+				if(PlayState.instance != null) PlayState.instance.luaArray.remove(this);
 				return;
 			}
 			if(isString) scriptName = 'unknown';
@@ -1749,6 +1754,15 @@ class FunkinLua {
 			return false;
 		}
 
+		//A file that no longer compiles builds a dead script. Swapping it in would stop the
+		//working one and leave nothing watching the file, so keep the old script instead.
+		if(fresh == null || fresh.lua == null || fresh.closed)
+		{
+			trace('hot reload: $scriptName did not load, keeping the old script');
+			if(fresh != null) fresh.stop();
+			return false;
+		}
+
 		if(game != null)
 		{
 			game.luaArray.remove(fresh);
@@ -1766,6 +1780,8 @@ class FunkinLua {
 
 	public function stop() {
 		closed = true;
+		//Drop the script's timers too. They used to keep ticking after the script closed.
+		if(scriptTimers != null) scriptTimers.clear();
 		HotReload.unwatch(scriptName, this);
 
 		if(lua == null) {

@@ -306,9 +306,18 @@ class HealthIcon extends FlxSprite
 
 		if(bopSpeed > 0)
 		{
+			//The exponential lerp never reaches 1, so snap it. Without the snap the icon
+			//rebuilt its hitbox every frame for the whole song.
 			var mult:Float = Math.exp(-elapsed * bopSpeed);
-			scale.set(FlxMath.lerp(1, scale.x, mult), FlxMath.lerp(1, scale.y, mult));
-			changed = true;
+			var nx:Float = FlxMath.lerp(1, scale.x, mult);
+			var ny:Float = FlxMath.lerp(1, scale.y, mult);
+			if(Math.abs(nx - 1) < 0.002) nx = 1;
+			if(Math.abs(ny - 1) < 0.002) ny = 1;
+			if(nx != scale.x || ny != scale.y)
+			{
+				scale.set(nx, ny);
+				changed = true;
+			}
 		}
 
 		if(changed) updateHitbox();

@@ -115,11 +115,14 @@ class MusicBeatSubstate extends FlxSubState
 		//yep, you guessed it, nothing again, dumbass
 	}
 	
-	function getBeatsOnSection()
+	function getBeatsOnSection():Float
 	{
 		var val:Null<Float> = null;
 		if(PlayState.SONG != null && PlayState.SONG.notes[curSection] != null) val = PlayState.SONG.notes[curSection].sectionBeats;
 		if(val == null && PlayState.SONG != null) val = TimeSignature.songBeatsPerMeasure(PlayState.SONG);
-		return val == null ? 4 : val;
+		//A section with 0 or less beats never moves `stepsToDo`, and updateSection()
+		//would loop forever.
+		if(val == null || val < 1) return 4;
+		return val;
 	}
 }

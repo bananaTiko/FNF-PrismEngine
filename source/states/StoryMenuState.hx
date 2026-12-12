@@ -121,11 +121,21 @@ class StoryMenuState extends MusicBeatState
 					lock.frames = ui_tex;
 					lock.animation.addByPrefix('lock', 'lock');
 					lock.animation.play('lock');
-					lock.ID = i;
+					//Rows are drawn with `num`, which skips hidden weeks; `i` counts all weeks.
+					lock.ID = num;
 					grpLocks.add(lock);
 				}
 				num++;
 			}
+		}
+
+		if(loadedWeeks.length < 1)
+		{
+			//Every week is locked and hidden, so there is no row to show or select.
+			FlxTransitionableState.skipNextTransIn = true;
+			persistentUpdate = false;
+			MusicBeatState.switchState(new MainMenuState());
+			return;
 		}
 
 		WeekData.setDirectoryFromWeek(loadedWeeks[0]);

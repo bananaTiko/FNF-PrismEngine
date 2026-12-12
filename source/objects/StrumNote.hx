@@ -35,7 +35,8 @@ class StrumNote extends FlxSprite
 		var arr:Array<FlxColor> = ClientPrefs.data.arrowRGB[leData];
 		if(PlayState.isPixelStage) arr = ClientPrefs.data.arrowRGBPixel[leData];
 		
-		if(leData <= arr.length)
+		//A chart with more lanes than the palette has entries leaves `arr` null.
+		if(arr != null && arr.length >= 3)
 		{
 			@:bypassAccessor
 			{

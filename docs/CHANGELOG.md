@@ -84,6 +84,42 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A chart section saved with 0 beats froze the song. `updateSection()` advanced its step target
+  by the section's beat count, so 0 never moved it and the loop never ended. Both the state and the
+  substate version now treat a section under one beat as four.
+- A note placed at or after the last section time crashed the chart editor when it saved. The
+  section search read one entry past the end of the cached section times; it is now bounded.
+- Charts with more than four lanes crashed on load. The arrow colour palette only holds four
+  entries, and the note and strum constructors read its length before checking for a missing entry.
+- A null entry in the note group froze the frame. The note walk skipped it without moving the index.
+- Freeplay's SPACE preview threw when the song's chart file was missing. It now logs the error and
+  plays the cancel sound, like the ACCEPT path already did.
+- Freeplay now restores each song's own last difficulty. The condition that checked it asked for a
+  difficulty that was absent and present at the same time, so it never ran.
+- Story Mode crashed when every week was locked and hidden, because it read the first loaded week
+  with none loaded. It now returns to the main menu. Lock icons also attached to the wrong row after
+  a hidden week, because they stored the unfiltered week index.
+- Asking for a high score that did not exist wrote the save file to disk. Freeplay asks for every
+  listed song on open, so this was one write per song. The getters now only read.
+- Lifetime stats could be wiped if they loaded before the save was open: the load marked itself done
+  and left the counters at zero, and the next save wrote those zeros over the real values.
+- An interrupted fade transition could switch state twice, because the fade-in shared the static
+  callback that the fade-out left behind.
+- The volume tray crashed at boot when `soundtray/volumebox` was missing. It now logs a warning and
+  stays hidden.
+- A `//@libs` name that does not exist is now reported instead of being dropped silently.
+- A Prism event listener that threw was called a second time with no argument, so its side effects
+  ran twice. It is now called once and the error is traced.
+- Script hot reload kept a script that no longer compiled in place of the working one, and left the
+  file unwatched. A failed build is now rejected and the old script keeps running.
+- A Lua script with a compile error leaked its Lua state and stayed in the callback list. It is now
+  closed and dropped, and `stop()` clears the script's timers so they stop when the script does.
+- Resyncing the vocals compared both vocal tracks against the player's vocal length, so a shorter
+  opponent track was played past its end and a longer one paused too early.
+- Combo popups stayed in the combo group as dead sprites for the whole song on the default stacked
+  setting, so the group grew with every hit. They are now removed when they fade out.
+- The health icon rebuilt its hitbox every frame for the whole song when its character JSON set a
+  bounce speed. The settle now snaps once it is back to its resting size.
 - The pixel dialogue box no longer crashes when a line starts. The dark red lettering walked the
   group's members with a cast, which threw on a member that was null. It now colours the alphabet's
   own letters and the font text that non-Latin languages use.

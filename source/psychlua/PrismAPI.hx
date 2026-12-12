@@ -256,8 +256,9 @@ class PrismAPI
 			var wrapper:Dynamic = null;
 			wrapper = function(data:Dynamic) {
 				removeListener(name, wrapper);
+				//Call the listener once. Retrying with no argument ran its side effects twice.
 				try Reflect.callMethod(null, callback, [data])
-				catch(e:Dynamic) Reflect.callMethod(null, callback, []);
+				catch(e:Dynamic) trace('prism: listener for $name failed: $e');
 			};
 			return addListener(name, wrapper);
 		});
@@ -273,10 +274,8 @@ class PrismAPI
 					Reflect.callMethod(null, callback, [data]);
 					count++;
 				} catch(e:Dynamic) {
-					try {
-						Reflect.callMethod(null, callback, []);
-						count++;
-					} catch(e2:Dynamic) trace('prism: listener for $name failed: $e2');
+					//Report once. Retrying without the argument ran a listener twice.
+					trace('prism: listener for $name failed: $e');
 				}
 			}
 			return count;

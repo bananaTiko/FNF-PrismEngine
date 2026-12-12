@@ -326,7 +326,9 @@ class Paths
 		var bitmap:BitmapData = null;
 		if (currentTrackedAssets.exists(key))
 		{
-			localTrackedAssets.push(key);
+			//Push only new keys: this runs on every cache hit, and the cleanup passes
+			//scan this array, so duplicates made them slower over a long session.
+			if(!localTrackedAssets.contains(key)) localTrackedAssets.push(key);
 			return currentTrackedAssets.get(key);
 		}
 		return cacheBitmap(key, parentFolder, bitmap, allowGPU);
@@ -587,7 +589,7 @@ class Paths
 
 				if(sound != null) currentTrackedSounds.set(file, sound);
 			}
-			localTrackedAssets.push(file);
+			if(!localTrackedAssets.contains(file)) localTrackedAssets.push(file);
 		}
 
 		if(sound != null) return sound;
