@@ -88,11 +88,11 @@ class SpookyMansionErect extends BaseStage
 			lightningStrikeShit(); 
 		}
 
-        if (curBeat % game.boyfriend.danceEveryNumBeats == 0 && !boyfriend.getAnimationName().startsWith('sing') && !game.boyfriend.stunned)
+        if (curBeat % game.boyfriend.danceEveryNumBeats == 0 && !boyfriend.animationNameSafe().startsWith('sing') && !game.boyfriend.stunned)
 			boyfriendGhost.dance();
-		if (curBeat % game.dad.danceEveryNumBeats == 0 && !dad.getAnimationName().startsWith('sing') && !game.dad.stunned)
+		if (curBeat % game.dad.danceEveryNumBeats == 0 && !dad.animationNameSafe().startsWith('sing') && !game.dad.stunned)
 			dadGhost.dance();
-		if (curBeat % game.gf.danceEveryNumBeats == 0 && !gf.getAnimationName().startsWith('sing') && !game.gf.stunned)
+		if (curBeat % game.gf.danceEveryNumBeats == 0 && !gf.animationNameSafe().startsWith('sing') && !game.gf.stunned)
 			gfGhost.dance();
 	}
     override function goodNoteHit(note:Note) {
@@ -152,15 +152,19 @@ class SpookyMansionErect extends BaseStage
 			new FlxTimer().start(0.12, (_:FlxTimer) ->
 			{
 				if (boyfriend.hasAnimation('scared') && boyfriendGhost.hasAnimation('scared') )
+				{
 					boyfriend.playAnim('scared', true);
 					boyfriendGhost.playAnim('scared', true);
+				}
 
 				if (dad.hasAnimation('scared'))
 					dad.playAnim('scared', true);
 
 				if (gf != null && gf.hasAnimation('scared') && gfGhost.hasAnimation('scared'))
+				{
 					gf.playAnim('scared', true);
 					gfGhost.playAnim('scared', true);
+				}
 				if (VsliceOptions.FLASHBANG)
 				{
 					PicoCapableStage.instance?.ABot_plink();

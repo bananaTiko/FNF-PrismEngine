@@ -25,19 +25,21 @@ class PhillyTrain extends BGSprite
 	{
 		if (moving)
 		{
+			//Start the hair blow once. Inside the 24 fps gate below it replayed the animation
+			//every frame while the train moved.
+			if (!startedMoving && sound.time >= 4700)
+			{
+				startedMoving = true;
+				if (PlayState.instance.gf != null)
+				{
+					PlayState.instance.gf.playAnim('hairBlow');
+					PlayState.instance.gf.specialAnim = true;
+				}
+			}
+
 			frameTiming += elapsed;
 			if (frameTiming >= 1 / 24)
 			{
-				if (sound.time >= 4700)
-				{
-					startedMoving = true;
-					if (PlayState.instance.gf != null)
-					{
-						PlayState.instance.gf.playAnim('hairBlow');
-						PlayState.instance.gf.specialAnim = true;
-					}
-				}
-		
 				if (startedMoving)
 				{
 					x -= 400;

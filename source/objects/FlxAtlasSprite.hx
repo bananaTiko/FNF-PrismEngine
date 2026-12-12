@@ -181,10 +181,9 @@ class FlxAtlasSprite extends PsychFlxAnimate
     }
 
     this.currentAnimation = id;
-    anim.onComplete.removeAll();
-    anim.onComplete.add(function() {
-      _onAnimationComplete();
-    });
+    // `onComplete` is registered once in the constructor. Clearing it here dropped the
+    // listeners that Character, stages and scripts had added, and allocated a closure per
+    // animation change.
 
     looping = loop;
 

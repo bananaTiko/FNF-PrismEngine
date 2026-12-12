@@ -199,7 +199,12 @@ class DialogueEditorState extends MusicBeatState implements PsychUIEventHandler.
 		characterAnimSpeed();
 
 		if(character.animation.curAnim != null && character.jsonFile.animations != null) {
-			animText.text = 'Animation: ' + character.jsonFile.animations[curAnim].anim + ' (' + (curAnim + 1) +' / ' + character.jsonFile.animations.length + ') - Press W or S to scroll';
+			//`curAnim` comes from the previous character, which can have more animations.
+			if(curAnim >= character.jsonFile.animations.length) curAnim = 0;
+			if(character.jsonFile.animations.length > 0)
+				animText.text = 'Animation: ' + character.jsonFile.animations[curAnim].anim + ' (' + (curAnim + 1) +' / ' + character.jsonFile.animations.length + ') - Press W or S to scroll';
+			else
+				animText.text = 'ERROR! NO ANIMATIONS FOUND';
 		} else {
 			animText.text = 'ERROR! NO ANIMATIONS FOUND';
 		}
@@ -392,6 +397,9 @@ class DialogueEditorState extends MusicBeatState implements PsychUIEventHandler.
 					break;
 				}
 			}
+
+			//Nothing matched the expression above, so `curAnim` can point past the list.
+			if(curAnim >= character.jsonFile.animations.length) curAnim = 0;
 
 			var selectedAnim:String = character.jsonFile.animations[curAnim].anim;
 			character.playAnim(selectedAnim, daText.finishedText);

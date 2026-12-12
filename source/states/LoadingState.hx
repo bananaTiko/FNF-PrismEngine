@@ -371,6 +371,8 @@ class LoadingState extends MusicBeatState
 
 	public static function checkLoaded():Bool
 	{
+		//The preload workers write these maps under the mutex, so this read takes it too.
+		if(mutex != null) mutex.acquire();
 		for (key => bitmap in requestedBitmaps)
 		{
 			if (bitmap != null && Paths.cacheBitmap(originalBitmapKeys.get(key), bitmap) != null) {} //trace('finished preloading image $key');
@@ -378,6 +380,7 @@ class LoadingState extends MusicBeatState
 		}
 		requestedBitmaps.clear();
 		originalBitmapKeys.clear();
+		if(mutex != null) mutex.release();
 		// trace('we checked if loaded');
 		return (loaded >= loadMax && initialThreadCompleted);
 	}
@@ -447,6 +450,10 @@ class LoadingState extends MusicBeatState
 	static var dontPreloadDefaultVoices:Bool = false;
 	static function _startPool()
 	{
+		//A finished load already dropped its pool. Building another one left the threads
+		//of the old one running for the rest of the session.
+		if(threadPool != null) return;
+
 		#if MULTITHREADED_LOADING
 		// Due to the Main thread and Discord thread, we decrease it by 2.
 		var threadCount:Int = Std.int(Math.max(1, getCPUThreadsCount() - #if DISCORD_ALLOWED 2 #else 1 #end));
@@ -619,7 +626,8 @@ class LoadingState extends MusicBeatState
 					completedThread();
 				});
 			}
-			if (!stageData.hide_girlfriend && gfVersion != player2 && gfVersion != player1)
+			//A song can name a stage whose JSON is missing; the block above only preloads when it exists.
+			if ((stageData == null || !stageData.hide_girlfriend) && gfVersion != player2 && gfVersion != player1)
 			{
 				threadsMax++;
 				threadPool.run(() -> {

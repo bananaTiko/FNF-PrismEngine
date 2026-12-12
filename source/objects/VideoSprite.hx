@@ -161,6 +161,10 @@ class VideoSprite extends FlxSpriteGroup {
 
 			if(holdingTime >= _timeToSkip)
 			{
+				//Reset before the callback. Without this the skip ran on every later frame, and
+				//with a looping video the dispatch reached no listener at all.
+				holdingTime = 0;
+				canSkip = false;
 				if(onSkip != null) onSkip();
 				finishCallback = null;
 				videoSprite.bitmap.onEndReached.dispatch();

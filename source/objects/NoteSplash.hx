@@ -55,6 +55,14 @@ class NoteSplash extends FlxSprite
 		shader = rgbShader.shader;
 
 		loadSplash(splash);
+		//One callback for the sprite's life; assigning it per hit allocated a closure on every note.
+		animation.finishCallback = onSplashFinished;
+	}
+
+	function onSplashFinished(name:String):Void
+	{
+		kill();
+		spawned = false;
 	}
 
 	public var maxAnims(default, set):Int = 0;
@@ -285,11 +293,6 @@ class NoteSplash extends FlxSprite
 		{
 			offset.x += offsets[0];
 			offset.y += offsets[1];
-		}
-
-		animation.finishCallback = function(name:String) {
-			kill();
-			spawned = false;
 		}
 
 		alpha = ClientPrefs.data.splashAlpha;

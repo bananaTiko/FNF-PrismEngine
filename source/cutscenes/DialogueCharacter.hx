@@ -63,14 +63,31 @@ class DialogueCharacter extends FlxSprite
 		if(!FileSystem.exists(path)) {
 			path = Paths.getSharedPath('images/dialogue/' + DEFAULT_CHARACTER + '.json');
 		}
-		rawJson = File.getContent(path);
+		//A missing file used to be read anyway, which throws before the line is shown.
+		if(FileSystem.exists(path)) rawJson = File.getContent(path);
 
 		#else
 		var path:String = Paths.getSharedPath(characterPath);
-		rawJson = Assets.getText(path);
+		try rawJson = Assets.getText(path) catch(e:Dynamic) rawJson = null;
 		#end
 		
-		jsonFile = cast Json.parse(rawJson);
+		var parsed:DialogueCharacterFile = null;
+		if(rawJson != null && rawJson.length > 0)
+			try parsed = cast Json.parse(rawJson) catch(e:Dynamic) parsed = null;
+
+		if(parsed == null)
+		{
+			trace('Dialogue character "$character" has no readable JSON, using defaults');
+			parsed = {
+				image: DEFAULT_CHARACTER,
+				dialogue_pos: 'left',
+				no_antialiasing: false,
+				animations: [],
+				position: [0, 0],
+				scale: 1
+			};
+		}
+		jsonFile = parsed;
 	}
 
 	public function reloadAnimations() {

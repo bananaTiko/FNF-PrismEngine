@@ -286,10 +286,14 @@ class GameplayChangersSubstate extends MusicBeatSubstate
 
 					if(leOption.name == 'Scroll Speed')
 					{
-						leOption.displayFormat = "%vX";
-						leOption.maxValue = 3;
-						if(leOption.getValue() > 3)
-							leOption.setValue(3);
+						//Mirror the Scroll Type setup, so RESET does not leave the display
+						//and the cap of the old scroll type behind.
+						var scrollType:GameplayOption = getOptionByName('Scroll Type');
+						var constant:Bool = (scrollType != null && scrollType.getValue() == 'constant');
+						leOption.displayFormat = constant ? "%v" : "%vX";
+						leOption.maxValue = constant ? 6 : 3;
+						if(leOption.getValue() > leOption.maxValue)
+							leOption.setValue(leOption.maxValue);
 
 						updateTextFrom(leOption);
 					}

@@ -535,8 +535,11 @@ class NoteSplashEditorState extends MusicBeatState
                 }
             }
 
-            var changedOffset = false;
-            if (FlxG.keys.pressed.CONTROL && config.animations.get(curAnim) != null)
+            			var changedOffset = false;
+			//A splash JSON can leave `offsets` out; every branch below writes into it.
+			var curConf = config.animations.get(curAnim);
+			if(curConf != null && curConf.offsets == null) curConf.offsets = [0, 0];
+			if (FlxG.keys.pressed.CONTROL && config.animations.get(curAnim) != null)
             {
                 if (FlxG.keys.justPressed.C)
                 {
@@ -739,7 +742,7 @@ class NoteSplashEditorState extends MusicBeatState
     var _file:FileReference;
     function onSaveComplete(_):Void
     {
-        _file.removeEventListener(Event.COMPLETE, onSaveComplete);
+        _file.removeEventListener(#if desktop Event.SELECT #else Event.COMPLETE #end, onSaveComplete);
         _file.removeEventListener(Event.CANCEL, onSaveCancel);
         _file.removeEventListener(IOErrorEvent.IO_ERROR, onSaveError);
         _file = null;
@@ -751,7 +754,7 @@ class NoteSplashEditorState extends MusicBeatState
      */
     function onSaveCancel(_):Void
     {
-        _file.removeEventListener(Event.COMPLETE, onSaveComplete);
+        _file.removeEventListener(#if desktop Event.SELECT #else Event.COMPLETE #end, onSaveComplete);
         _file.removeEventListener(Event.CANCEL, onSaveCancel);
         _file.removeEventListener(IOErrorEvent.IO_ERROR, onSaveError);
         _file = null;
@@ -762,7 +765,7 @@ class NoteSplashEditorState extends MusicBeatState
      */
     function onSaveError(_):Void
     {
-        _file.removeEventListener(Event.COMPLETE, onSaveComplete);
+        _file.removeEventListener(#if desktop Event.SELECT #else Event.COMPLETE #end, onSaveComplete);
         _file.removeEventListener(Event.CANCEL, onSaveCancel);
         _file.removeEventListener(IOErrorEvent.IO_ERROR, onSaveError);
         _file = null;
@@ -776,7 +779,7 @@ class NoteSplashEditorState extends MusicBeatState
         if (data.length > 0)
         {
             _file = new FileReference();
-            _file.addEventListener(Event.COMPLETE, onSaveComplete);
+            _file.addEventListener(#if desktop Event.SELECT #else Event.COMPLETE #end, onSaveComplete);
             _file.addEventListener(Event.CANCEL, onSaveCancel);
             _file.addEventListener(IOErrorEvent.IO_ERROR, onSaveError);
             _file.save(data, imageSkin + ".json");

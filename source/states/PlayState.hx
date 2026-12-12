@@ -1829,7 +1829,12 @@ class PlayState extends MusicBeatState
 
 				if (i != 0) {
 					// CLEAR ANY POSSIBLE GHOST NOTES
-					for (evilNote in unspawnNotes) {
+					// Walked backwards: removing an entry while iterating forwards skipped the
+					// element that shifted into its slot, so a duplicate could be missed.
+					var evil:Int = unspawnNotes.length - 1;
+					while(evil >= 0)
+					{
+						var evilNote:Note = unspawnNotes[evil];
 						var matches: Bool = (noteColumn == evilNote.noteData && gottaHitNote == evilNote.mustPress && evilNote.noteType == noteType);
 						if (matches && Math.abs(spawnTime - evilNote.strumTime) < flixel.math.FlxMath.EPSILON) {
 							if (evilNote.tail.length > 0)
@@ -1841,8 +1846,8 @@ class PlayState extends MusicBeatState
 							evilNote.destroy();
 							unspawnNotes.remove(evilNote);
 							ghostNotesCaught++;
-							//continue;
 						}
+						evil--;
 					}
 				}
 

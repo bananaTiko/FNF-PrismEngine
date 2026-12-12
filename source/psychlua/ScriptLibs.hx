@@ -115,7 +115,11 @@ class ScriptLibs
 				var cl:Dynamic = resolveClass(stateName.trim());
 				if (cl == null) return false;
 
-				FlxG.switchState(Type.createInstance(cl, []));
+				var made:Dynamic = Type.createInstance(cl, []);
+				//Any class can be resolved by name; only an FlxState can be switched to.
+				if(!Std.isOfType(made, flixel.FlxState)) return false;
+
+				FlxG.switchState(made);
 				return true;
 			}},
 			{name: 'resetState', fn: function():Void FlxG.resetState()},

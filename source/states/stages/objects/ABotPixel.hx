@@ -140,7 +140,8 @@ class ABotPixel extends FlxSpriteGroup
 		if(levelMax >= 4)
 		{
 			//trace(levelMax);
-			if(oldLevelMax <= levelMax && (levelMax >= 5 || speaker.animation.frameIndex >= 3))
+			//Only on a rise. `<=` also fired when the level held, so the clip restarted every frame.
+			if(oldLevelMax < levelMax && (levelMax >= 5 || speaker.animation.frameIndex >= 3))
 				beatHit();
 		}
 	}

@@ -380,8 +380,8 @@ class DialogueCharacterEditorState extends MusicBeatState implements PsychUIEven
 		}
 		character.x += character.jsonFile.position[0] + mainGroup.x;
 		character.y += character.jsonFile.position[1] + mainGroup.y;
-		character.playAnim(character.jsonFile.animations[0].anim);
 		if(character.jsonFile.animations.length > 0) {
+			character.playAnim(character.jsonFile.animations[0].anim);
 			curSelectedAnim = character.jsonFile.animations[0].anim;
 			var animShit:DialogueAnimArray = character.dialogueAnimations.get(curSelectedAnim);
 			ghostLoop.playAnim(animShit.anim);
@@ -391,7 +391,10 @@ class DialogueCharacterEditorState extends MusicBeatState implements PsychUIEven
 		}
 
 		curAnim = 0;
-		animText.text = 'Animation: ' + character.jsonFile.animations[curAnim].anim + ' (' + (curAnim + 1) +' / ' + character.jsonFile.animations.length + ') - Press W or S to scroll';
+		if(character.jsonFile.animations.length > 0)
+			animText.text = 'Animation: ' + character.jsonFile.animations[curAnim].anim + ' (' + (curAnim + 1) +' / ' + character.jsonFile.animations.length + ') - Press W or S to scroll';
+		else
+			animText.text = 'ERROR! NO ANIMATIONS FOUND';
 
 		#if DISCORD_ALLOWED
 		// Updating Discord Rich Presence

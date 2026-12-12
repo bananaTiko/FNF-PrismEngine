@@ -538,8 +538,10 @@ class PhillyStreets extends BaseStage
 
 		if(rainShader != null)
 		{
-			var remappedIntensityValue:Float = FlxMath.remapToRange(Conductor.songPosition, 0, (FlxG.sound.music != null ? FlxG.sound.music.length : 0), rainShaderStartIntensity, rainShaderEndIntensity);
-			rainShader.intensity = remappedIntensityValue;
+			//A streamed track reports length 0 until it is measured, and remapToRange would divide by 0.
+			var rainLength:Float = (FlxG.sound.music != null ? FlxG.sound.music.length : 0);
+			if(rainLength > 0)
+				rainShader.intensity = FlxMath.remapToRange(Conductor.songPosition, 0, rainLength, rainShaderStartIntensity, rainShaderEndIntensity);
 			rainShader.updateViewInfo(FlxG.width, FlxG.height, FlxG.camera);
 			rainShader.update(elapsed);
 		}

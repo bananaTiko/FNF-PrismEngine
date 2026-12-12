@@ -39,6 +39,13 @@ class AchievementsMenuState extends MusicBeatState
 				options.push(makeAchievement(achievement, data, unlocked, data.mod));
 		}
 
+		if(options.length < 1)
+		{
+			//A missing or broken achievements file leaves nothing to select.
+			MusicBeatState.switchState(new MainMenuState());
+			return;
+		}
+
 		camFollow = new FlxObject(0, 0, 1, 1);
 		add(camFollow);
 
@@ -369,7 +376,7 @@ class ResetAchievementSubstate extends MusicBeatSubstate
 				Achievements.achievementsUnlocked.remove(option.name);
 				option.unlocked = false;
 				option.curProgress = 0;
-				option.name = state.nameText.text = '???';
+				option.displayName = state.nameText.text = '???';
 				if(option.maxProgress > 0) state.progressTxt.text = '0 / ' + option.maxProgress;
 				state.grpOptions.members[state.curSelected].loadGraphic(Paths.image('achievements/lockedachievement'));
 				state.grpOptions.members[state.curSelected].antialiasing = ClientPrefs.data.antialiasing;

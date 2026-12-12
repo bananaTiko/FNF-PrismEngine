@@ -663,7 +663,7 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		if(stageJson.camera_opponent != null && stageJson.camera_opponent.length > 1)
 		{
 			cx = stageJson.camera_opponent[0];
-			cy = stageJson.camera_opponent[0];
+			cy = stageJson.camera_opponent[1];
 		}
 		camDadStepperX = new PsychUINumericStepper(objX, objY, 50, cx, -10000, 10000, 0);
 		camDadStepperY = new PsychUINumericStepper(objX + 80, objY, 50, cy, -10000, 10000, 0);
@@ -680,7 +680,7 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		if(stageJson.camera_girlfriend != null && stageJson.camera_girlfriend.length > 1)
 		{
 			cx = stageJson.camera_girlfriend[0];
-			cy = stageJson.camera_girlfriend[0];
+			cy = stageJson.camera_girlfriend[1];
 		}
 		tab_group.add(new FlxText(objX, objY - 18, 100, 'Girlfriend:'));
 		camGfStepperX = new PsychUINumericStepper(objX, objY, 50, cx, -10000, 10000, 0);
@@ -698,7 +698,7 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		if(stageJson.camera_boyfriend != null && stageJson.camera_boyfriend.length > 1)
 		{
 			cx = stageJson.camera_boyfriend[0];
-			cy = stageJson.camera_boyfriend[0];
+			cy = stageJson.camera_boyfriend[1];
 		}
 		tab_group.add(new FlxText(objX, objY - 18, 100, 'Boyfriend:'));
 		camBfStepperX = new PsychUINumericStepper(objX, objY, 50, cx, -10000, 10000, 0);
@@ -1211,9 +1211,10 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		var displayX:Float = Math.round(selected.x);
 		var displayY:Float = Math.round(selected.y);
 		
-		var char:Character = cast selected.sprite;
-		if(char != null)
+		//Only a Character has positionArray; a plain selected sprite does not.
+		if(Std.isOfType(selected.sprite, Character))
 		{
+			var char:Character = cast selected.sprite;
 			displayX -= char.positionArray[0];
 			displayY -= char.positionArray[1];
 		}
@@ -1740,8 +1741,14 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 						var p1:String = '$pathNoExt.$ext';
 						var p2:String = modFolder + '$fileName.$ext';
 						trace(p1, p2);
-						if(FileSystem.exists(p1))
-							File.saveBytes(p2, File.getBytes(p1));
+						if(!FileSystem.exists(p1)) return;
+						//Never replace art the mod already has; the prompt only offers to copy.
+						if(FileSystem.exists(p2))
+						{
+							trace('Copy skipped, already exists: $p2');
+							return;
+						}
+						File.saveBytes(p2, File.getBytes(p1));
 					}
 
 					FileSystem.createDirectory(modFolder);

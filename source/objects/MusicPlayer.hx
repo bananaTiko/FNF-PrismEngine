@@ -85,7 +85,8 @@ class MusicPlayer extends FlxGroup
 	{
 		super.update(elapsed);
 
-		if (!playingMusic)
+		//The preview can fail to build a track, and every line below reads `FlxG.sound.music`.
+		if (!playingMusic || FlxG.sound.music == null)
 		{
 			return;
 		}
@@ -220,6 +221,8 @@ class MusicPlayer extends FlxGroup
 
 	public function pauseOrResume(resume:Bool = false) 
 	{
+		if (FlxG.sound.music == null) return;
+
 		if (resume)
 		{
 			if(!FlxG.sound.music.playing)
@@ -262,8 +265,11 @@ class MusicPlayer extends FlxGroup
 			instance.bottomText.text = Language.getPhrase('musicplayer_tip', 'Press SPACE to Pause / Press ESCAPE to Exit / Press R to Reset the Song');
 			positionSong();
 			
-			progressBar.setRange(0, FlxG.sound.music.length);
-			progressBar.setParent(FlxG.sound.music, "time");
+			if (FlxG.sound.music != null)
+			{
+				progressBar.setRange(0, FlxG.sound.music.length);
+				progressBar.setParent(FlxG.sound.music, "time");
+			}
 			progressBar.numDivisions = 1600;
 
 			updateTimeTxt();

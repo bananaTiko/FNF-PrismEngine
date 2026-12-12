@@ -1373,6 +1373,7 @@ class SSerafim extends BaseStage
 
 	override function destroy()
 	{
+		super.destroy();
 		clearCutsceneTimers();
 		if (cutsceneSound != null) cutsceneSound.stop();
 		FlxTween.cancelTweensOf(stageShader);

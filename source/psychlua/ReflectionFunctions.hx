@@ -77,7 +77,9 @@ class ReflectionFunctions
 			else
 				realObject = Reflect.getProperty(LuaUtils.getTargetInstance(), group);
 
-			var groupOrArray:Dynamic = Reflect.getProperty(LuaUtils.getTargetInstance(), group);
+			//The dotted branch already resolved the group. Reading it again by the dotted
+			//name always gave null, so get could not find what set had written.
+			var groupOrArray:Dynamic = realObject;
 			if(groupOrArray != null)
 			{
 				switch(Type.typeof(groupOrArray))
@@ -95,8 +97,9 @@ class ReflectionFunctions
 						FunkinLua.luaTrace('getPropertyFromGroup: Object #$index from group: $group doesn\'t exist!', false, false, FlxColor.RED);
 
 					default: //Is Group
-						var result:Dynamic = LuaUtils.getGroupStuff(realObject.members[index], variable, allowMaps);
-						return result;
+						//An index past the end leaves a null member, not an error.
+						var member:Dynamic = (realObject.members != null) ? realObject.members[index] : null;
+						return member != null ? LuaUtils.getGroupStuff(member, variable, allowMaps) : null;
 				}
 			}
 			FunkinLua.luaTrace('getPropertyFromGroup: Group/Array $group doesn\'t exist!', false, false, FlxColor.RED);
@@ -192,8 +195,12 @@ class ReflectionFunctions
 
 				default: //Is Group
 					if(obj == null) obj = groupOrArray.members[index];
-					groupOrArray.remove(obj, true);
-					if(destroy) obj.destroy();
+					//An index past the end, or a null slot, leaves nothing to remove.
+					if(obj != null)
+					{
+						groupOrArray.remove(obj, true);
+						if(destroy) obj.destroy();
+					}
 			}
 		});
 		
@@ -250,10 +257,13 @@ class ReflectionFunctions
 					LuaUtils.getTargetInstance().add(obj);
 				else
 				{
-					if(!PlayState.instance.isDead)
-						PlayState.instance.insert(PlayState.instance.members.indexOf(LuaUtils.getLowestCharacterGroup()), obj);
-					else
+					//PlayState.instance is null in menus, which is where a substate script adds sprites.
+					var game:PlayState = PlayState.instance;
+					if(game != null && !game.isDead)
+						game.insert(game.members.indexOf(LuaUtils.getLowestCharacterGroup()), obj);
+					else if(GameOverSubstate.instance != null)
 						GameOverSubstate.instance.insert(GameOverSubstate.instance.members.indexOf(GameOverSubstate.instance.boyfriend), obj);
+					else LuaUtils.getTargetInstance().add(obj);
 				}
 			}
 			else FunkinLua.luaTrace('addInstance: Can\'t add what doesn\'t exist~ ($objectName)', false, false, FlxColor.RED);
@@ -282,7 +292,10 @@ class ReflectionFunctions
 	}
 	public static function parseSingleInstance(arg:Dynamic)
 	{
-		var argStr:String = cast arg;
+		//Numbers and booleans reach this on every script call; only a string can be a tag.
+		if(!Std.isOfType(arg, String)) return arg;
+
+		var argStr:String = arg;
 		if(argStr != null && argStr.length > instanceStr.length)
 		{
 			var index:Int = argStr.indexOf('::');

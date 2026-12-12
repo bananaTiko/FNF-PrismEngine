@@ -334,6 +334,10 @@ class LimoRideErect extends BaseStage
 			if(curBeat%4==0 && !skipBgPoleOnBeats.contains(curBeat)){
 				var endX = 1500;
 				var time = Math.min((60/Conductor.bpm) *3,1);
+				//A slow BPM or a seek can re-enter this beat while the old pair still runs, and
+				//both tweens then write the same x.
+				FlxTween.cancelTweensOf(limoBgMetalPole);
+				FlxTween.cancelTweensOf(limoBglight);
 				limoBgMetalPole.x = -500;
 				FlxTween.tween(limoBgMetalPole,{ x:endX},time,{
 					ease: FlxEase.linear,

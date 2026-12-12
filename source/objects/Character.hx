@@ -426,7 +426,7 @@ class Character extends FlxSprite
 
 	/** `getAnimationName()` before any animation ran. Scripts and stage code can start one
 	 *  outside `playAnim`, so the name can still be null when `update` reads it. */
-	inline function animationNameSafe():String
+	inline public function animationNameSafe():String
 	{
 		return _lastPlayedAnimation != null ? _lastPlayedAnimation : '';
 	}

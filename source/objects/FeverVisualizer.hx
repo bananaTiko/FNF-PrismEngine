@@ -112,6 +112,9 @@ class FeverVisualizer extends FlxSpriteGroup
 	var barThickness:Float = 0;
 	var maxBarLen:Float = 0;
 	var graphicHeight:Int = 1;
+	/** Screen size the layout was last built or re-tiled for. */
+	var layoutHeight:Int = 0;
+	var layoutWidth:Int = 0;
 
 	var fakeTime:Float = 0;
 	var beatPulse:Float = 0;
@@ -153,6 +156,39 @@ class FeverVisualizer extends FlxSpriteGroup
 		maxBarLen = FlxG.width * MAX_BAR_LEN_RATIO;
 		graphicHeight = Std.int(barThickness) + 1;
 		if (graphicHeight < 1) graphicHeight = 1;
+		layoutHeight = Std.int(FlxG.height);
+		layoutWidth = Std.int(FlxG.width);
+	}
+
+	/**
+	 * Re-tiles the sprites that already exist after the window changed size. The textures keep
+	 * the height they were built with, so only the row step and the vertical scale move: no new
+	 * sprites, no new bitmaps.
+	 */
+	function rescaleLayout():Void
+	{
+		barThickness = FlxG.height / barCount;
+		maxBarLen = FlxG.width * MAX_BAR_LEN_RATIO;
+		layoutHeight = Std.int(FlxG.height);
+		layoutWidth = Std.int(FlxG.width);
+
+		var barScaleY:Float = barThickness / graphicHeight;
+		var glowThickness:Float = barThickness * GLOW_HEIGHT_SCALE;
+		var glowScaleY:Float = glowThickness / graphicHeight;
+
+		for (i in 0...barCount)
+		{
+			var y:Float = i * barThickness;
+			var glowY:Float = y - (glowThickness - barThickness) * 0.5;
+
+			leftBars[i].y = rightBars[i].y = y;
+			leftPeaks[i].y = rightPeaks[i].y = y;
+			leftGlows[i].y = rightGlows[i].y = glowY;
+
+			leftBars[i].scale.y = rightBars[i].scale.y = barScaleY;
+			leftPeaks[i].scale.y = rightPeaks[i].scale.y = barScaleY;
+			leftGlows[i].scale.y = rightGlows[i].scale.y = glowScaleY;
+		}
 	}
 
 	/**
@@ -373,6 +409,10 @@ class FeverVisualizer extends FlxSpriteGroup
 
 		if (!visible || paused)
 			return;
+
+		//The layout is built once in `new()`, so a resize would leave the rows at the old thickness.
+		if (Std.int(FlxG.height) != layoutHeight || Std.int(FlxG.width) != layoutWidth)
+			rescaleLayout();
 
 		// Reduced motion stops the decorative rainbow flow; the bars still follow the music,
 		// because the level is information and not decoration.

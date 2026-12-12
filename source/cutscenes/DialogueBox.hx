@@ -193,7 +193,12 @@ class DialogueBox extends FlxSpriteGroup
 		FlxG.sound.play(Paths.sound('clickText'), 0.8);	
 
 		if (songName == 'senpai' || songName == 'thorns')
-			FlxG.sound.music.fadeOut(1.5, 0, (_) -> FlxG.sound.music.stop());
+		{
+			//A track that never started used to throw here, and the callback stopped
+			//whatever track was current instead of this one.
+			var track:FlxSound = FlxG.sound.music;
+			if(track != null) track.fadeOut(1.5, 0, (_) -> track.stop());
+		}
 
 		new FlxTimer().start(0.2, function(tmr:FlxTimer)
 		{
@@ -254,7 +259,14 @@ class DialogueBox extends FlxSpriteGroup
 
 	function cleanDialog():Void
 	{
+		if(dialogueList == null || dialogueList.length < 1 || dialogueList[0] == null) return;
+
 		var splitName:Array<String> = dialogueList[0].split(':');
+		if(splitName.length < 2 || splitName[1] == null)
+		{
+			trace('Dialogue line has no "name:" part: ' + dialogueList[0]);
+			return;
+		}
 		curCharacter = splitName[1];
 		dialogueList[0] = dialogueList[0].substr(splitName[1].length + 2).trim();
 	}

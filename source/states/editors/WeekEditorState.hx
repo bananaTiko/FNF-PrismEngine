@@ -74,7 +74,9 @@ class WeekEditorState extends MusicBeatState implements PsychUIEventHandler.Psyc
 		var charArray:Array<String> = weekFile.weekCharacters;
 		for (char in 0...3)
 		{
-			var weekCharacterThing:MenuCharacter = new MenuCharacter((FlxG.width * 0.25) * (1 + char) - 150, charArray[char]);
+			//A short weekCharacters array leaves holes here; reloadAllShit() repairs the file later.
+			var character:String = (charArray != null && char < charArray.length) ? charArray[char] : '';
+			var weekCharacterThing:MenuCharacter = new MenuCharacter((FlxG.width * 0.25) * (1 + char) - 150, character);
 			weekCharacterThing.y += 70;
 			grpWeekCharacters.add(weekCharacterThing);
 		}
@@ -224,6 +226,13 @@ class WeekEditorState extends MusicBeatState implements PsychUIEventHandler.Psyc
 
 	//Used on onCreate and when you load a week
 	function reloadAllShit() {
+		//A week file can load without songs or with fewer than three characters, and the
+		//inputs below read [0], [1] and [2] without a check.
+		if(weekFile.songs == null || weekFile.songs.length < 1)
+			weekFile.songs = WeekData.createWeekFile().songs;
+		if(weekFile.weekCharacters == null) weekFile.weekCharacters = [];
+		while(weekFile.weekCharacters.length < 3) weekFile.weekCharacters.push('');
+
 		var weekString:String = weekFile.songs[0][0];
 		for (i in 1...weekFile.songs.length) {
 			weekString += ', ' + weekFile.songs[i][0];

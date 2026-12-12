@@ -24,6 +24,8 @@ class CutsceneHandler extends FlxBasic
 	public var holdingTime:Float = 0;
 	public var skipSprite:FlxPieDial;
 	public var finishCallback:Void->Void = null;
+	/** The track this cutscene started, so the end or skip block can stop it again. */
+	var cutsceneTrack:FlxSound = null;
 
 	public function new(canSkip:Bool = true)
 	{
@@ -39,7 +41,9 @@ class CutsceneHandler extends FlxBasic
 				if(hasTrack)
 				{
 					FlxG.sound.playMusic(Paths.music(music), 0, false);
-					FlxG.sound.music.fadeIn();
+					//playMusic returns Void in this flixel, so take the track it started.
+					cutsceneTrack = FlxG.sound.music;
+					if(cutsceneTrack != null) cutsceneTrack.fadeIn();
 				}
 				else FlxG.log.warn('Cutscene music "$music" is missing');
 			}
@@ -98,6 +102,12 @@ class CutsceneHandler extends FlxBasic
 					skipCallback();
 			}
 			else finishCallback();
+
+			if(cutsceneTrack != null)
+			{
+				cutsceneTrack.stop();
+				cutsceneTrack = null;
+			}
 
 			for (spr in objects)
 			{

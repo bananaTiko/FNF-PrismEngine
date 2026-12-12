@@ -78,6 +78,8 @@ class TitleState extends MusicBeatState
 		}
 
 		curWacky = FlxG.random.getObject(getIntroTextShit());
+		//A missing or empty data/introText.txt leaves this null, and the intro reads [0] later.
+		if(curWacky == null || curWacky.length < 2) curWacky = ['Friday Night Funkin\'', 'is a rhythm game.'];
 
 		if(!initialized)
 		{
@@ -454,7 +456,7 @@ class TitleState extends MusicBeatState
 									MusicBeatState.switchState(new TitleState());
 								}
 							});
-							FlxG.sound.music.fadeOut();
+							if (FlxG.sound.music != null) FlxG.sound.music.fadeOut();
 							if(FreeplayState.vocals != null)
 							{
 								FreeplayState.vocals.fadeOut();
@@ -661,9 +663,9 @@ class TitleState extends MusicBeatState
 				if (easteregg == null) easteregg = '';
 				easteregg = easteregg.toUpperCase();
 				#if TITLE_SCREEN_EASTER_EGG
-				if(easteregg == 'SHADOW')
-				{
-					FlxG.sound.music.fadeOut();
+									if(easteregg == 'SHADOW')
+					{
+						if (FlxG.sound.music != null) FlxG.sound.music.fadeOut();
 					if(FreeplayState.vocals != null)
 					{
 						FreeplayState.vocals.fadeOut();

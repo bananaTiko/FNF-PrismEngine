@@ -142,7 +142,12 @@ class DialogueBoxPsych extends FlxSpriteGroup
 			var x:Float = LEFT_CHAR_X;
 			var y:Float = DEFAULT_CHAR_Y;
 			var char:DialogueCharacter = new DialogueCharacter(x + offsetPos, y, individualChar);
-			char.setGraphicSize(Std.int(char.width * DialogueCharacter.DEFAULT_SCALE * char.jsonFile.scale));
+			//A mod JSON can leave out `scale` or `position`; both used to throw on null.
+			//Read through Reflect: the typedef types `scale` as Float, so a null check on it
+			//does not compile on static targets, but a JSON can still leave it out.
+			var rawScale:Dynamic = Reflect.field(char.jsonFile, 'scale');
+			var charScale:Float = (rawScale != null && rawScale > 0) ? cast(rawScale, Float) : 1;
+			char.setGraphicSize(Std.int(char.width * DialogueCharacter.DEFAULT_SCALE * charScale));
 			char.updateHitbox();
 			char.scrollFactor.set();
 			char.alpha = 0.00001;
@@ -160,10 +165,12 @@ class DialogueBoxPsych extends FlxSpriteGroup
 					x = FlxG.width - char.width + RIGHT_CHAR_X;
 					char.x = x - offsetPos;
 			}
-			x += char.jsonFile.position[0];
-			y += char.jsonFile.position[1];
-			char.x += char.jsonFile.position[0];
-			char.y += char.jsonFile.position[1];
+			var charPos:Array<Float> = char.jsonFile.position;
+			if(charPos == null) charPos = [0, 0];
+			x += charPos[0];
+			y += charPos[1];
+			char.x += charPos[0];
+			char.y += charPos[1];
 			char.startingPos = (saveY ? y : x);
 			arrayCharacters.push(char);
 		}
@@ -218,7 +225,10 @@ class DialogueBoxPsych extends FlxSpriteGroup
 					}
 					skipText.visible = false;
 					updateBoxOffsets(box);
-					FlxG.sound.music.fadeOut(1, 0, (_) -> FlxG.sound.music.stop());
+					//A missing track threw here, and the callback stopped whatever track was
+					//current a second later instead of the one this fade belongs to.
+					var track:FlxSound = FlxG.sound.music;
+					if(track != null) track.fadeOut(1, 0, (_) -> track.stop());
 				} else {
 					startNextDialog();
 				}
@@ -339,9 +349,21 @@ class DialogueBoxPsych extends FlxSpriteGroup
 	function startNextDialog():Void
 	{
 		var curDialogue:DialogueLine = null;
-		do {
+		//Walk past null or missing lines. The old do/while read the same index forever,
+		//so one null entry froze the game.
+		while(currentText < dialogueList.dialogue.length)
+		{
 			curDialogue = dialogueList.dialogue[currentText];
-		} while(curDialogue == null);
+			if(curDialogue != null) break;
+			currentText++;
+		}
+		if(curDialogue == null)
+		{
+			//Nothing left to show. Leave the index at the end, so the next press goes
+			//through the normal close path instead of freezing here.
+			currentText = dialogueList.dialogue.length;
+			return;
+		}
 
 		if(curDialogue.text == null || curDialogue.text.length < 1) curDialogue.text = ' ';
 		if(curDialogue.boxState == null) curDialogue.boxState = 'normal';

@@ -141,20 +141,35 @@ class DeprecatedFunctions
 			return false;
 		});
 		Lua_helper.add_callback(lua, "musicFadeIn", function(duration:Float, fromValue:Float = 0, toValue:Float = 1) {
+			if(FlxG.sound.music == null)
+			{
+				FunkinLua.luaTrace('musicFadeIn: no music is playing!');
+				return;
+			}
 			FlxG.sound.music.fadeIn(duration, fromValue, toValue);
 			FunkinLua.luaTrace('musicFadeIn is deprecated! Use soundFadeIn instead.', false, true);
 
 		});
 		Lua_helper.add_callback(lua, "musicFadeOut", function(duration:Float, toValue:Float = 0) {
+			if(FlxG.sound.music == null)
+			{
+				FunkinLua.luaTrace('musicFadeOut: no music is playing!');
+				return;
+			}
 			FlxG.sound.music.fadeOut(duration, toValue);
 			FunkinLua.luaTrace('musicFadeOut is deprecated! Use soundFadeOut instead.', false, true);
 		});
 		Lua_helper.add_callback(lua, "updateHitboxFromGroup", function(group:String, index:Int) {
-			if(Std.isOfType(Reflect.getProperty(LuaUtils.getTargetInstance(), group), FlxTypedGroup)) {
-				Reflect.getProperty(LuaUtils.getTargetInstance(), group).members[index].updateHitbox();
+			var groupOrArray:Dynamic = Reflect.getProperty(LuaUtils.getTargetInstance(), group);
+			if(groupOrArray == null) return;
+
+			if(Std.isOfType(groupOrArray, FlxTypedGroup)) {
+				//An index past the end leaves a null member.
+				var member:Dynamic = (groupOrArray.members != null) ? groupOrArray.members[index] : null;
+				if(member != null) member.updateHitbox();
 				return;
 			}
-			Reflect.getProperty(LuaUtils.getTargetInstance(), group)[index].updateHitbox();
+			if(groupOrArray[index] != null) groupOrArray[index].updateHitbox();
 			FunkinLua.luaTrace('updateHitboxFromGroup is deprecated! Use updateHitbox instead.', false, true);
 		});
 	}

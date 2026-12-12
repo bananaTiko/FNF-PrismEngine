@@ -36,6 +36,10 @@ class CheckboxThingie extends FlxSprite
 	}
 
 	private function set_daValue(check:Bool):Bool {
+		//A missing `checkboxanim` atlas leaves no animation, and `.name` would throw.
+		if(animation.curAnim == null)
+			return check;
+
 		if(check) {
 			if(animation.curAnim.name != 'checked' && animation.curAnim.name != 'checking') {
 				animation.play('checking', true);

@@ -199,9 +199,7 @@ class CreditsState extends MusicBeatState
 				}
 			}
 
-			if(controls.ACCEPT && (creditsStuff[curSelected][3] == null || creditsStuff[curSelected][3].length > 4)) {
-				CoolUtil.browserLoad(creditsStuff[curSelected][3]);
-			}
+			if(controls.ACCEPT) openCreditLink();
 			if (controls.BACK)
 			{
 				FlxG.sound.play(Paths.sound('cancelMenu'));
@@ -280,12 +278,16 @@ class CreditsState extends MusicBeatState
 	{
 		if(curSelected < 0 || curSelected >= creditsStuff.length) return;
 		var credit:Array<String> = creditsStuff[curSelected];
-		if(credit[3] == null || credit[3].length > 4) CoolUtil.browserLoad(credit[3]);
+		var link:String = credit[3];
+		//A short credits.txt line leaves the link out; an empty URL used to be opened.
+		if(link != null && link.trim().length > 4) CoolUtil.browserLoad(link);
 	}
 
 	function applySelection():Void
 	{
-		var newColor:FlxColor = CoolUtil.colorFromString(creditsStuff[curSelected][4]);
+		var colorName:String = creditsStuff[curSelected][4];
+		//Same for the colour: a missing field means white, not a crash in the parser.
+		var newColor:FlxColor = (colorName == null || colorName.length < 1) ? FlxColor.WHITE : CoolUtil.colorFromString(colorName);
 		//trace('The BG color is: $newColor');
 		if(newColor != intendedColor)
 		{

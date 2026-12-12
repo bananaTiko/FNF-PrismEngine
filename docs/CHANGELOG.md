@@ -120,6 +120,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   setting, so the group grew with every hit. They are now removed when they fade out.
 - The health icon rebuilt its hitbox every frame for the whole song when its character JSON set a
   bounce speed. The settle now snaps once it is back to its resting size.
+- A null entry in a dialogue file froze the game, because the line lookup tested the same index
+  forever. It now walks past empty entries and ends the dialogue when nothing is left.
+- A dialogue character JSON with no readable file, no `position` or no `scale` no longer throws. It
+  falls back to the default character, `[0, 0]` and a scale of 1, and names the file in the log.
+- The legacy `DialogueBox` no longer throws on a line without a `name:` part or an empty file. Both
+  dialogue boxes now stop the track they faded out, not whatever is playing a second later.
+- A cutscene stops the track it started when it ends or is skipped. Before, that was left to each
+  caller, so the cutscene music could play on under the countdown.
+- The Credits screen no longer opens a null link or parses a null colour from a short `credits.txt`
+  line, and the achievements reset keeps the achievement key, so a second reset still works.
+- An empty achievements list returns to the main menu instead of reading `options[0]`.
+- The title screen falls back to a default intro line when `data/introText.txt` gives nothing, and
+  the menu music fades are now guarded against a missing track.
+- A song that names a stage with no JSON no longer breaks the loading screen's girlfriend preload.
+  The loading screen also takes the worker lock when it reads the finished bitmaps, and it reuses
+  one thread pool instead of leaving the threads of the old one running after every load.
+- Editors: a dialogue character with no animations, an animation index left from the previous
+  character, and a week with no songs no longer crash. The stage editor only reads character
+  offsets from real characters, reads the right camera value, and no longer copies an image over a
+  file that already exists. The splash editor fills a missing offset list, and the file dialog's
+  cancel button calls the cancel callback instead of the error one.
+- Scripts: `removeFromGroup` with a bad index, `addInstance` in a menu, `getPropertyFromGroup` on a
+  dotted name, a non-string argument to `callMethod`, `musicFadeIn`/`musicFadeOut` with no track,
+  `updateHitboxFromGroup` with a bad index, and `switchState` with a class that is not a state are
+  all handled instead of throwing or doing nothing.
+- Stages: the rain shader no longer divides by a zero music length, the haunted mansion no longer
+  plays a ghost's scared posedue to a missing bracket, the speaker animation plays once per hit
+  instead of every frame, the limo cancels its old tween, the train blows its hair once, and the
+  SSerafim stage destroys its members.
+- The music player and the checkbox guard a missing track and a missing atlas. A skipped video
+  skips once. A sprite atlas keeps the completion listeners other code added, the note splash
+  allocates one callback instead of one per hit, and the fever bars follow a window resize.
+- The ghost-note cleanup while a chart is built no longer skips the entry that shifts into the
+  removed slot, so a duplicate note can no longer slip through.
 - The pixel dialogue box no longer crashes when a line starts. The dark red lettering walked the
   group's members with a cast, which threw on a member that was null. It now colours the alphabet's
   own letters and the font text that non-Latin languages use.
