@@ -269,6 +269,9 @@ class MusicPlayer extends FlxGroup
 		holdPitchTime = 0;
 		instance.holdTime = 0;
 		playbackRate = 1;
+		//Next updateTimeTxt always rebuilds, even when it re-enters on the same second.
+		timeLabelPosition = -1;
+		timeLabelLength = -1;
 		updatePlaybackTxt();
 
 		if (playingMusic)
@@ -358,9 +361,21 @@ class MusicPlayer extends FlxGroup
 		}
 	}
 
+	//Second of the song and second of its length that timeTxt currently shows.
+	var timeLabelPosition:Int = -1;
+	var timeLabelLength:Int = -1;
+
 	function updateTimeTxt()
 	{
-		var text = FlxStringUtil.formatTime(FlxG.sound.music.time / 1000, false) + ' / ' + FlxStringUtil.formatTime(FlxG.sound.music.length / 1000, false);
+		//The text only changes once per second, so the two strings are built then, not
+		//every frame. formatTime floors its input, so the shown value is the same.
+		var position:Int = Std.int(FlxG.sound.music.time / 1000);
+		var length:Int = Std.int(FlxG.sound.music.length / 1000);
+		if (position == timeLabelPosition && length == timeLabelLength) return;
+
+		timeLabelPosition = position;
+		timeLabelLength = length;
+		var text = FlxStringUtil.formatTime(position, false) + ' / ' + FlxStringUtil.formatTime(length, false);
 		timeTxt.text = '< ' + text + ' >';
 	}
 
