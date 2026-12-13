@@ -182,10 +182,78 @@ class PlayState extends MusicBeatState
 	public var grpNoteSplashes:FlxTypedGroup<NoteSplash> = new FlxTypedGroup<NoteSplash>();
 
 	public var camZooming:Bool = false;
-	public var camZoomingMult:Float = 1;
-	public var camZoomingDecay:Float = 1;
-	public var camZoomingFrequency:Float = 4; // how many beats between camera bops, used by the V-Slice events
 	public var defaultStageZoom:Float = 1; // the zoom the stage was set up with, used by the "Zoom Camera" event
+
+	// ---- Custom camera system (the functions live further down, after moveCamera) ----
+	/** Movement the focused character's sing animations add to the camera. `pos` is written by the system. */
+	public var camMove = {
+		isEnabled: true,
+		isAngleEnabled: true,
+		pos: {x: 0.0, y: 0.0},
+		amount: 25.0,
+		angle: 0.25,
+		mult: 1.0
+	};
+
+	/** `auto` follows the chart sections. Any other value holds the camera where an event put it. */
+	public var camFollowStyle:String = 'auto';
+
+	public var cameraVars = {
+		lerp: {follow: 0.04, zoom: 0.05},
+		speed: 1.0
+	};
+
+	public var camZoomingVars = {
+		zoomMult: 1.0,
+		zoomDecay: 1.0,
+		zoomInterval: 4.0,
+		zoomStrength: 1.0,
+		zoomEvery: 'BEAT',
+		zoomOffset: 0.0,
+		zoomDisabled: false,
+		gameZoom: {'default': 1.0, bop: 0.015, mult: 1.0},
+		hudZoom: {'default': 1.0, bop: 0.03, mult: 1.0},
+		booping: true,
+		zooming: true,
+		maxZoom: 2.0
+	};
+
+	/** Camera points the system recalculates every frame, one per character. */
+	public var charCamPos = {dadCam: [0.0, 0.0], gfCam: [0.0, 0.0], boyfriendCam: [0.0, 0.0]};
+
+	public var boyfriendCameraExtraOff:Array<Float> = [0, 0];
+	public var opponentCameraExtraOff:Array<Float> = [0, 0];
+	public var girlfriendCameraExtraOff:Array<Float> = [0, 0];
+
+	public var defaultAngleCam:Float = 0;
+	public var camAngleOffset:Float = 0;
+	public var camAngleLerp:Bool = true;
+
+	/** Character the camera follows, or '' when an event holds it on a fixed point. */
+	var cameraFocus:String = 'dad';
+	var camPosTween:FlxTween;
+	var camZoomTween:FlxTween;
+	var camZoomTweenObj:Dynamic = null;
+	var camZoomTweenField:String = '';
+
+	// `default` is a keyword, so the field is read and written by name. Scripts still use
+	// camZoomingVars.gameZoom.default, exactly as the camera wiki spells it.
+	@:noCompletion inline function gameZoomDefault():Float
+		return cast Reflect.field(camZoomingVars.gameZoom, 'default');
+	@:noCompletion inline function hudZoomDefault():Float
+		return cast Reflect.field(camZoomingVars.hudZoom, 'default');
+
+	// Older names for the same zoom settings, so stages and the V-Slice events keep working.
+	public var camZoomingMult(get, set):Float;
+	public var camZoomingDecay(get, set):Float;
+	public var camZoomingFrequency(get, set):Float;
+
+	@:noCompletion inline function get_camZoomingMult():Float return camZoomingVars.zoomMult;
+	@:noCompletion inline function set_camZoomingMult(value:Float):Float return camZoomingVars.zoomMult = value;
+	@:noCompletion inline function get_camZoomingDecay():Float return camZoomingVars.zoomDecay;
+	@:noCompletion inline function set_camZoomingDecay(value:Float):Float return camZoomingVars.zoomDecay = value;
+	@:noCompletion inline function get_camZoomingFrequency():Float return camZoomingVars.zoomInterval;
+	@:noCompletion inline function set_camZoomingFrequency(value:Float):Float return camZoomingVars.zoomInterval = value;
 	private var curSong:String = "";
 
 	public var gfSpeed:Int = 1;
@@ -2188,7 +2256,7 @@ class PlayState extends MusicBeatState
 		handleDebugOverlay(elapsed);
 
 		if(!inCutscene && !paused && !freezeCamera) {
-			FlxG.camera.followLerp = 0.04 * cameraSpeed * playbackRate;
+			FlxG.camera.followLerp = cameraVars.lerp.follow * cameraVars.speed * cameraSpeed * playbackRate;
 			var idleAnim:Bool = (boyfriend.getAnimationName().startsWith('idle') || boyfriend.getAnimationName().startsWith('danceLeft') || boyfriend.getAnimationName().startsWith('danceRight'));
 			if(!startingSong && !endingSong && idleAnim) {
 				boyfriendIdleTime += elapsed;
@@ -2277,21 +2345,7 @@ class PlayState extends MusicBeatState
 			}
 		}
 
-		if (camZooming)
-		{
-			if (Motion.reduced())
-			{
-				// a still game does not glide back: the stage zoom is restored at once,
-				// so a bop that started before the option was switched on cannot linger
-				FlxG.camera.zoom = defaultCamZoom * stageZoomFill();
-				camHUD.zoom = 1;
-			}
-			else
-			{
-				FlxG.camera.zoom = FlxMath.lerp(defaultCamZoom * stageZoomFill(), FlxG.camera.zoom, Math.exp(-elapsed * 3.125 * camZoomingDecay * playbackRate));
-				camHUD.zoom = FlxMath.lerp(1, camHUD.zoom, Math.exp(-elapsed * 3.125 * camZoomingDecay * playbackRate));
-			}
-		}
+		updateCameraSystem(elapsed);
 
 		FlxG.watch.addQuick("secShit", curSection);
 		FlxG.watch.addQuick("beatShit", curBeat);
@@ -2690,6 +2744,48 @@ class PlayState extends MusicBeatState
 					camHUD.zoom += flValue2;
 				}
 
+			case 'Camera Functions':
+				// V1 names the setting, V2 gives the value.
+				switch ((value1 == null) ? '' : value1.toLowerCase().trim())
+				{
+					case 'camera follow style' | 'follow style' | 'camfollowstyle':
+						cameraFollowStyle(value2);
+				}
+
+			case 'Camera Event':
+				// V1 names the action, V2 holds its comma separated values.
+				var cameraArgs:Array<String> = (value2 == null) ? [] : value2.split(',');
+				switch ((value1 == null) ? '' : value1.toLowerCase().trim())
+				{
+					case 'focus camera moviment' | 'focus camera movement':
+						focusCameraMoviment(cameraArg(cameraArgs, 0, 'dad'), cameraArg(cameraArgs, 1, 'CLASSIC'),
+							cameraArgFloat(cameraArgs, 2, 0), cameraArgFloat(cameraArgs, 3, 0),
+							cameraArg(cameraArgs, 4, 'linear'), cameraArg(cameraArgs, 5, ''), cameraArgFloat(cameraArgs, 6, 4));
+					case 'focus camera position':
+						focusCameraPosition(cameraArgFloat(cameraArgs, 0, 0), cameraArgFloat(cameraArgs, 1, 0),
+							cameraArg(cameraArgs, 2, 'CLASSIC'), cameraArgBool(cameraArgs, 3, false),
+							cameraArg(cameraArgs, 4, 'linear'), cameraArg(cameraArgs, 5, ''), cameraArgFloat(cameraArgs, 6, 4));
+					case 'add camera zoom':
+						addCameraZoom(cameraArgFloat(cameraArgs, 0, 0.015), cameraArg(cameraArgs, 1, 'both'));
+					case 'camera bop':
+						cameraBop(cameraArgFloat(cameraArgs, 0, -1));
+					case 'camera modulo change':
+						cameraModuloChange(cameraArgFloat(cameraArgs, 0, 4), cameraArgFloat(cameraArgs, 1, 1),
+							cameraArg(cameraArgs, 2, 'BEAT'), cameraArgFloat(cameraArgs, 3, 0));
+					case 'camera flash':
+						onCameraFlash(cameraArg(cameraArgs, 4, 'camGame'), cameraArg(cameraArgs, 1, 'FFFFFF'),
+							cameraArgFloat(cameraArgs, 2, 1), cameraArgFloat(cameraArgs, 3, 1),
+							cameraArgBool(cameraArgs, 5, false), cameraArgBool(cameraArgs, 0, false));
+					case 'camera fade':
+						onCameraFade(cameraArg(cameraArgs, 3, 'camGame'), cameraArg(cameraArgs, 0, '000000'),
+							cameraArgFloat(cameraArgs, 1, 1), cameraArgFloat(cameraArgs, 2, 1), cameraArgBool(cameraArgs, 4, false));
+					case 'set camera zoom':
+						setCameraZoom(cameraArgFloat(cameraArgs, 0, 1), cameraArg(cameraArgs, 1, 'camGame'),
+							cameraArg(cameraArgs, 2, 'INSTANT'), cameraArgFloat(cameraArgs, 3, 0),
+							cameraArg(cameraArgs, 4, 'linear'), cameraArg(cameraArgs, 5, ''),
+							cameraArg(cameraArgs, 6, 'DIRECT'), cameraArgBool(cameraArgs, 7, false));
+				}
+
 			case 'Play Animation':
 				//trace('Anim to play: ' + value1);
 				var char:Character = dad;
@@ -2728,15 +2824,13 @@ class PlayState extends MusicBeatState
 			case 'Camera Follow Pos':
 				if(camFollow != null)
 				{
-					isCameraOnForcedPos = false;
 					if(flValue1 != null || flValue2 != null)
 					{
-						isCameraOnForcedPos = true;
 						if(flValue1 == null) flValue1 = 0;
 						if(flValue2 == null) flValue2 = 0;
-						camFollow.x = flValue1;
-						camFollow.y = flValue2;
+						focusCameraPosition(flValue1, flValue2, 'CLASSIC', false);
 					}
+					else cameraFollowStyle('auto');
 				}
 
 			case 'Alt Idle Animation':
@@ -2940,49 +3034,47 @@ class PlayState extends MusicBeatState
 
 		if(SONG.notes[sec] == null) return;
 
+		// A focus event or a held position owns the camera until it goes back to 'auto'.
+		if(camFollowStyle != 'auto' || isCameraOnForcedPos) return;
+
 		if (gf != null && SONG.notes[sec].gfSection)
 		{
+			cameraFocus = 'gf';
 			moveCameraToGirlfriend();
 			callOnScripts('onMoveCamera', ['gf']);
 			return;
 		}
 
 		var isDad:Bool = (SONG.notes[sec].mustHitSection != true);
+		cameraFocus = isDad ? 'dad' : 'boyfriend';
 		moveCamera(isDad);
-		if (isDad)
-			callOnScripts('onMoveCamera', ['dad']);
-		else
-			callOnScripts('onMoveCamera', ['boyfriend']);
+		callOnScripts('onMoveCamera', [cameraFocus]);
 	}
 	
 	public function moveCameraToGirlfriend()
 	{
-		var gfCam:Array<Float> = gf.getCameraPosition();
-		camFollow.setPosition(gf.getMidpoint().x, gf.getMidpoint().y);
-		camFollow.x += gfCam[0] + girlfriendCameraOffset[0];
-		camFollow.y += gfCam[1] + girlfriendCameraOffset[1];
+		if(gf == null) return;
+		var camPos:Array<Float> = getCameraPos('gf');
+		camFollow.setPosition(camPos[0], camPos[1]);
 		tweenCamIn();
 	}
 
 	var cameraTwn:FlxTween;
 	public function moveCamera(isDad:Bool)
 	{
+		cameraFocus = isDad ? 'dad' : 'boyfriend';
 		if(isDad)
 		{
 			if(dad == null) return;
-			var dadCam:Array<Float> = dad.getCameraPosition();
-			camFollow.setPosition(dad.getMidpoint().x + 150, dad.getMidpoint().y - 100);
-			camFollow.x += dadCam[0] + opponentCameraOffset[0];
-			camFollow.y += dadCam[1] + opponentCameraOffset[1];
+			var camPos:Array<Float> = getCameraPos('dad');
+			camFollow.setPosition(camPos[0], camPos[1]);
 			tweenCamIn();
 		}
 		else
 		{
 			if(boyfriend == null) return;
-			var bfCam:Array<Float> = boyfriend.getCameraPosition();
-			camFollow.setPosition(boyfriend.getMidpoint().x - 100, boyfriend.getMidpoint().y - 100);
-			camFollow.x -= bfCam[0] - boyfriendCameraOffset[0];
-			camFollow.y += bfCam[1] + boyfriendCameraOffset[1];
+			var camPos:Array<Float> = getCameraPos('boyfriend');
+			camFollow.setPosition(camPos[0], camPos[1]);
 
 			if (songName == 'tutorial' && Motion.zooms() && cameraTwn == null && FlxG.camera.zoom != 1)
 			{
@@ -3004,6 +3096,477 @@ class PlayState extends MusicBeatState
 				}
 			});
 		}
+	}
+
+	// =====================================================================
+	// CUSTOM CAMERA SYSTEM
+	// =====================================================================
+	// One place for the follow style, the character camera points, the
+	// movement that sing animations add, the camera angle and the zoom bop.
+	// Scripts reach these fields and functions by name, so keep the names.
+
+	/** Follow point of a character, with the stage and extra offsets included. */
+	public function getCameraPos(char:String):Array<Float>
+	{
+		var out:Array<Float> = [0.0, 0.0];
+		fillCameraPos(char, out);
+		return out;
+	}
+
+	function fillCameraPos(char:String, out:Array<Float>):Bool
+	{
+		var who:String = (char == null) ? 'dad' : char.toLowerCase().trim();
+		switch (who)
+		{
+			case 'gf' | 'girlfriend' | '2':
+				if (gf == null) return false;
+				var gfCam:Array<Float> = gf.getCameraPosition();
+				out[0] = gf.getMidpoint().x + gfCam[0] + girlfriendCameraOffset[0] + girlfriendCameraExtraOff[0];
+				out[1] = gf.getMidpoint().y + gfCam[1] + girlfriendCameraOffset[1] + girlfriendCameraExtraOff[1];
+			case 'bf' | 'boyfriend' | 'player' | '0':
+				if (boyfriend == null) return false;
+				var bfCam:Array<Float> = boyfriend.getCameraPosition();
+				out[0] = boyfriend.getMidpoint().x - 100 - bfCam[0] + boyfriendCameraOffset[0] + boyfriendCameraExtraOff[0];
+				out[1] = boyfriend.getMidpoint().y - 100 + bfCam[1] + boyfriendCameraOffset[1] + boyfriendCameraExtraOff[1];
+			default:
+				if (dad == null) return false;
+				var dadCam:Array<Float> = dad.getCameraPosition();
+				out[0] = dad.getMidpoint().x + 150 + dadCam[0] + opponentCameraOffset[0] + opponentCameraExtraOff[0];
+				out[1] = dad.getMidpoint().y - 100 + dadCam[1] + opponentCameraOffset[1] + opponentCameraExtraOff[1];
+		}
+		return true;
+	}
+
+	/** Per frame work: character points, sing movement, zoom recovery and angle. */
+	function updateCameraSystem(elapsed:Float):Void
+	{
+		if (camGame == null || camFollow == null) return;
+
+		if (dad != null) fillCameraPos('dad', charCamPos.dadCam);
+		if (gf != null) fillCameraPos('gf', charCamPos.gfCam);
+		if (boyfriend != null) fillCameraPos('boyfriend', charCamPos.boyfriendCam);
+
+		updateCamMove();
+
+		// The bop adds zoom, this pulls it back to the base every frame.
+		if (camZooming)
+		{
+			var zoomBase:Float = defaultCamZoom * stageZoomFill() * gameZoomDefault() * camZoomingVars.gameZoom.mult + camZoomingVars.zoomOffset;
+			var hudBase:Float = hudZoomDefault() * camZoomingVars.hudZoom.mult;
+
+			if (Motion.reduced() || camZoomingVars.zoomDisabled || !camZoomingVars.zooming)
+			{
+				camGame.zoom = zoomBase;
+				if (camHUD != null) camHUD.zoom = hudBase;
+			}
+			else
+			{
+				var recover:Float = Math.max(camZoomingVars.zoomDecay, 0) * (cameraVars.lerp.zoom / 0.05);
+				var step:Float = Math.exp(-elapsed * 3.125 * recover * playbackRate);
+				camGame.zoom = FlxMath.lerp(zoomBase, camGame.zoom, step);
+				if (camHUD != null) camHUD.zoom = FlxMath.lerp(hudBase, camHUD.zoom, step);
+			}
+		}
+
+		// The angle leans with left and right notes, events set the base angle.
+		var targetAngle:Float = defaultAngleCam + (camMove.isAngleEnabled ? camAngleOffset : 0);
+		if (camAngleLerp && !Motion.reduced())
+			camGame.angle = FlxMath.lerp(camGame.angle, targetAngle, 1 - Math.exp(-elapsed * 8));
+		else camGame.angle = targetAngle;
+	}
+
+	/** Reads the focused character's animation and writes camMove.pos and camAngleOffset. */
+	function updateCamMove():Void
+	{
+		var pos:Dynamic = camMove.pos;
+		var angle:Float = 0;
+		var moving:Bool = camMove.isEnabled && !Motion.reduced() && cameraFocus != null && cameraFocus.length > 0;
+
+		if (moving)
+		{
+			var focus:Character = dad;
+			switch (cameraFocus)
+			{
+				case 'gf' | 'girlfriend': focus = gf;
+				case 'boyfriend' | 'bf' | 'player': focus = boyfriend;
+			}
+
+			if (focus != null)
+			{
+				var anim:String = focus.getAnimationName();
+				if (anim == null) anim = '';
+
+				var amount:Float = camMove.amount * camMove.mult;
+				if (anim.startsWith('singLEFT'))
+				{
+					pos.x = -amount;
+					angle = -camMove.angle * camMove.mult;
+				}
+				else if (anim.startsWith('singRIGHT'))
+				{
+					pos.x = amount;
+					angle = camMove.angle * camMove.mult;
+				}
+				else if (anim.startsWith('singUP')) pos.y = -amount;
+				else if (anim.startsWith('singDOWN')) pos.y = amount;
+				else
+				{
+					pos.x = 0;
+					pos.y = 0;
+				}
+			}
+			else
+			{
+				pos.x = 0;
+				pos.y = 0;
+			}
+		}
+		else
+		{
+			pos.x = 0;
+			pos.y = 0;
+		}
+
+		camAngleOffset = angle;
+		// The camera adds this after its follow maths, so stage tweens on camFollow still win.
+		if (Std.isOfType(camGame, backend.PsychCamera))
+			cast(camGame, backend.PsychCamera).followOffset.set(pos.x, pos.y);
+	}
+
+	/** `auto` hands the camera back to the chart sections. */
+	public function cameraFollowStyle(style:String):Void
+	{
+		if (camFollow == null) return;
+
+		camFollowStyle = (style == null || style.length < 1) ? 'auto' : style.toLowerCase().trim();
+		if (camFollowStyle == 'auto')
+		{
+			isCameraOnForcedPos = false;
+			if (camPosTween != null)
+			{
+				camPosTween.cancel();
+				camPosTween = null;
+			}
+			moveCameraSection();
+		}
+		else isCameraOnForcedPos = true;
+	}
+
+	/** Puts the camera on a character, with an extra offset in pixels. */
+	public function focusCameraMoviment(char:String = 'dad', mode:String = 'CLASSIC', xOffset:Float = 0, yOffset:Float = 0,
+		ease:String = 'linear', easeType:String = '', tweenSteps:Float = 4):Void
+	{
+		var who:String = (char == null || char.length < 1) ? 'dad' : char.toLowerCase().trim();
+		var pos:Array<Float> = [0.0, 0.0];
+		if (!fillCameraPos(who, pos)) return;
+
+		focusCameraPosition(pos[0] + xOffset, pos[1] + yOffset, mode, false, ease, easeType, tweenSteps, who);
+	}
+
+	/** Puts the camera on a point. `mode` is CLASSIC, INSTANT or TWEEN. */
+	public function focusCameraPosition(x:Float = 0, y:Float = 0, mode:String = 'CLASSIC', isOffset:Bool = false,
+		ease:String = 'linear', easeType:String = '', tweenSteps:Float = 4, ?focus:String = null):Void
+	{
+		if (camFollow == null) return;
+
+		var how:String = (mode == null || mode.length < 1) ? 'CLASSIC' : mode.toUpperCase().trim();
+		var targetX:Float = isOffset ? camFollow.x + x : x;
+		var targetY:Float = isOffset ? camFollow.y + y : y;
+
+		if (camPosTween != null)
+		{
+			camPosTween.cancel();
+			camPosTween = null;
+		}
+
+		isCameraOnForcedPos = true;
+		cameraFocus = (focus == null) ? '' : focus;
+
+		switch (how)
+		{
+			case 'TWEEN':
+				camFollowStyle = 'focusPositionTweenEvent';
+				var duration:Float = (Conductor.stepCrochet / 1000) * Math.max(tweenSteps, 0) / Math.max(playbackRate, 0.01);
+				var easeFn:Float->Float = cameraEase(ease, easeType);
+				camPosTween = FlxTween.tween(camFollow, {x: targetX, y: targetY}, duration, {
+					ease: easeFn,
+					onComplete: function(_) {
+						camPosTween = null;
+					}
+				});
+			default:
+				camFollowStyle = 'focusPositionEvent';
+				camFollow.setPosition(targetX, targetY);
+				if (how == 'INSTANT' && FlxG.camera != null) FlxG.camera.snapToTarget();
+		}
+	}
+
+	/** Jumps the camera to a point. `lockPosition` keeps it there. */
+	public function snapCamToPos(x:Float = 0, y:Float = 0, lockPosition:Bool = false):Void
+	{
+		if (camFollow == null) return;
+
+		camFollow.setPosition(x, y);
+		if (FlxG.camera != null) FlxG.camera.snapToTarget();
+
+		if (lockPosition)
+		{
+			camFollowStyle = 'frozen';
+			isCameraOnForcedPos = true;
+			cameraFocus = '';
+		}
+	}
+
+	/** One zoom pulse. No value uses the game and HUD amounts from camZoomingVars. */
+	public function cameraBop(?value:Float = -1):Void
+	{
+		if (value == null || value < 0) applyBop(camZoomingVars.gameZoom.bop, camZoomingVars.hudZoom.bop);
+		else applyBop(value, value);
+	}
+
+	inline function applyBop(gameAdd:Float, hudAdd:Float):Void
+	{
+		if (camGame == null || camHUD == null) return;
+		if (camZoomingVars.zoomDisabled || !camZoomingVars.booping || !Motion.zooms()) return;
+
+		var strength:Float = camZoomingVars.zoomStrength * camZoomingVars.zoomMult;
+		camGame.zoom += gameAdd * strength * camZoomingVars.gameZoom.mult;
+		camHUD.zoom += hudAdd * strength * camZoomingVars.hudZoom.mult;
+
+		var cap:Float = camZoomingVars.maxZoom;
+		if (cap > 0)
+		{
+			camGame.zoom = Math.min(camGame.zoom, cap);
+			camHUD.zoom = Math.min(camHUD.zoom, cap);
+		}
+	}
+
+	/** Runs the automatic bop when the song reaches the configured STEP, BEAT or SECTION. */
+	function cameraBopCheck():Void
+	{
+		if (!camZooming || camZoomingVars.zoomDisabled || !camZoomingVars.booping || !camZoomingVars.zooming || !Motion.zooms()) return;
+
+		var every:String = (camZoomingVars.zoomEvery == null) ? 'BEAT' : camZoomingVars.zoomEvery.toUpperCase().trim();
+		var interval:Int = Math.round(camZoomingVars.zoomInterval);
+		if (interval < 1) interval = 1;
+
+		var due:Bool = switch (every)
+		{
+			case 'STEP': curStep % interval == 0;
+			case 'SECTION': curSection % interval == 0;
+			default: curBeat % interval == 0;
+		};
+
+		if (due) applyBop(camZoomingVars.gameZoom.bop, camZoomingVars.hudZoom.bop);
+	}
+
+	/** Adds zoom on top of the current zoom. Target: both, camGame or camHUD. */
+	public function addCameraZoom(value:Float = 0.015, target:String = 'both'):Void
+	{
+		if (camGame == null || camHUD == null || !Motion.zooms()) return;
+
+		var which:String = (target == null) ? 'both' : target.toLowerCase().trim();
+		if (which == 'both' || which == 'camgame' || which == 'game' || which == 'camera') camGame.zoom += value;
+		if (which == 'both' || which == 'camhud' || which == 'hud' || which == 'ui') camHUD.zoom += value;
+	}
+
+	/**
+	 * Sets the zoom the camera returns to. `base` is DIRECT, DEFAULT, STAGE or CURRENT;
+	 * `relative` adds the value to the current zoom instead of replacing it.
+	 */
+	public function setCameraZoom(zoom:Float = 1, target:String = 'camGame', mode:String = 'INSTANT', duration:Float = 0,
+		ease:String = 'linear', easeType:String = '', base:String = 'DIRECT', relative:Bool = false):Void
+	{
+		var which:String = (target == null) ? 'camgame' : target.toLowerCase().trim();
+		var baseMode:String = (base == null) ? 'DIRECT' : base.toUpperCase().trim();
+		var how:String = (mode == null) ? 'INSTANT' : mode.toUpperCase().trim();
+
+		if (which == 'both' || which == 'camgame' || which == 'game' || which == 'camera')
+		{
+			var from:Float = switch (baseMode)
+			{
+				case 'DEFAULT': defaultStageZoom * gameZoomDefault();
+				case 'STAGE': defaultStageZoom;
+				case 'CURRENT': (camGame == null) ? defaultCamZoom : camGame.zoom;
+				default: 1;
+			}
+			setZoomField(this, 'defaultCamZoom', relative ? defaultCamZoom + zoom : from * zoom, how, duration, ease, easeType);
+		}
+
+		if (which == 'both' || which == 'camhud' || which == 'hud' || which == 'ui')
+		{
+			var hud:Float = hudZoomDefault();
+			var from:Float = switch (baseMode)
+			{
+				case 'DEFAULT' | 'STAGE': hudZoomDefault();
+				case 'CURRENT': (camHUD == null) ? hud : camHUD.zoom;
+				default: 1;
+			}
+			setZoomField(camZoomingVars.hudZoom, 'default', relative ? hud + zoom : from * zoom, how, duration, ease, easeType);
+		}
+	}
+
+	/** Sets the zoom the camera returns to, for `game` or `hud`. */
+	public function defaultZoom(tag:String = 'game', value:Float = 1, mode:String = 'INSTANT', duration:Float = 0):Void
+	{
+		setCameraZoom(value, tag, mode, duration, 'linear', '', 'DIRECT', false);
+	}
+
+	/** Adds to the zoom the camera returns to, for `game` or `hud`. */
+	public function addZoom(tag:String = 'game', value:Float = 0.1, mode:String = 'INSTANT', duration:Float = 0):Void
+	{
+		var which:String = (tag == null) ? 'game' : tag.toLowerCase().trim();
+		var how:String = (mode == null) ? 'INSTANT' : mode.toUpperCase().trim();
+
+		if (which == 'both' || which == 'game' || which == 'camgame' || which == 'camera')
+			setZoomField(this, 'defaultCamZoom', defaultCamZoom + value, how, duration, 'linear', '');
+		if (which == 'both' || which == 'hud' || which == 'camhud' || which == 'ui')
+			setZoomField(camZoomingVars.hudZoom, 'default', hudZoomDefault() + value, how, duration, 'linear', '');
+	}
+
+	function setZoomField(obj:Dynamic, field:String, value:Float, how:String, duration:Float = 0, ease:String = 'linear', easeType:String = ''):Void
+	{
+		if (camZoomTween != null && camZoomTweenObj == obj && camZoomTweenField == field)
+		{
+			camZoomTween.cancel();
+			camZoomTween = null;
+		}
+
+		if (how == 'TWEEN' && duration > 0 && !Motion.reduced())
+		{
+			var props:Dynamic = {};
+			Reflect.setField(props, field, value);
+			camZoomTweenObj = obj;
+			camZoomTweenField = field;
+			camZoomTween = FlxTween.tween(obj, props, duration, {
+				ease: cameraEase(ease, easeType),
+				onComplete: function(_) {
+					camZoomTween = null;
+				}
+			});
+		}
+		else Reflect.setField(obj, field, value);
+	}
+
+	/** Changes a zoom setting by its display name, as the old wiki lists them. */
+	public function cameraProperty(prop:String, value:Dynamic):Void
+	{
+		var name:String = (prop == null) ? '' : prop.toLowerCase().trim();
+		var number:Float = Math.isNaN(Std.parseFloat(Std.string(value))) ? 0 : Std.parseFloat(Std.string(value));
+		var flag:Bool = (value == true) || Std.string(value).toLowerCase() == 'true';
+
+		switch (name)
+		{
+			case 'camera speed': cameraVars.speed = number;
+			case 'camera zooming': camZooming = flag;
+			case 'camera zooming mult': camZoomingVars.zoomMult = number;
+			case 'camera zooming decay': camZoomingVars.zoomDecay = number;
+			case 'camera zooming interval': camZoomingVars.zoomInterval = number;
+			case 'camera zooming strength': camZoomingVars.zoomStrength = number;
+			case 'camera zooming every': camZoomingVars.zoomEvery = Std.string(value).toUpperCase().trim();
+			case 'camera zooming offset': camZoomingVars.zoomOffset = number;
+			case 'camera booping': camZoomingVars.booping = flag;
+			case 'camera game zoom mult': camZoomingVars.gameZoom.mult = number;
+			case 'camera hud zoom mult': camZoomingVars.hudZoom.mult = number;
+			case 'camera game zoom': setZoomField(camZoomingVars.gameZoom, 'default', number, 'INSTANT');
+			case 'camera hud zoom': setZoomField(camZoomingVars.hudZoom, 'default', number, 'INSTANT');
+			case 'max zoom': camZoomingVars.maxZoom = number;
+			case 'zoom disabled': camZoomingVars.zoomDisabled = flag;
+		}
+	}
+
+	/** Changes when and how hard the automatic bop plays. */
+	public function cameraModuloChange(interval:Float = 4, strength:Float = 1, every:String = 'BEAT', offset:Float = 0):Void
+	{
+		camZoomingVars.zoomInterval = interval;
+		camZoomingVars.zoomStrength = strength;
+		camZoomingVars.zoomEvery = (every == null) ? 'BEAT' : every.toUpperCase().trim();
+		camZoomingVars.zoomOffset = offset;
+	}
+
+	public function onCameraFlash(cam:String = 'camGame', colorHex:String = 'FFFFFF', alpha:Float = 1, timeStep:Float = 1,
+		forced:Bool = false, isReversed:Bool = false):Void
+	{
+		var target:FlxCamera = cameraFromName(cam);
+		if (target == null) return;
+		target.flash(cameraColor(colorHex), timeStep, null, forced);
+	}
+
+	public function onCameraFade(cam:String = 'camGame', colorHex:String = '000000', alpha:Float = 1, timeStep:Float = 1,
+		fadeInOrOut:Bool = false):Void
+	{
+		var target:FlxCamera = cameraFromName(cam);
+		if (target == null) return;
+		target.fade(cameraColor(colorHex), timeStep, fadeInOrOut);
+	}
+
+	public function cameraFromName(name:String):FlxCamera
+	{
+		switch ((name == null) ? 'camgame' : name.toLowerCase().trim())
+		{
+			case 'camhud' | 'hud' | 'ui': return camHUD;
+			case 'camother' | 'other': return camOther;
+			default: return camGame;
+		}
+	}
+
+	public function setCameraAngle(angle:Float = 0, instant:Bool = false):Void
+	{
+		defaultAngleCam = angle;
+		if (instant && camGame != null) camGame.angle = defaultAngleCam + camAngleOffset;
+	}
+
+	public function addCameraAngle(angle:Float = 0, instant:Bool = false):Void
+		setCameraAngle(defaultAngleCam + angle, instant);
+
+	public function resetCameraAngle(instant:Bool = false):Void
+		setCameraAngle(0, instant);
+
+	public function setCameraAngleLerp(enabled:Bool = true):Void
+		camAngleLerp = enabled;
+
+	static function cameraEase(ease:String, ?easeType:String):Float->Float
+	{
+		var base:String = (ease == null || ease.length < 1) ? 'linear' : ease.trim();
+		var variant:String = (easeType == null) ? '' : easeType.trim();
+		var found:Dynamic = Reflect.field(FlxEase, base + variant);
+		if (found == null) found = Reflect.field(FlxEase, base);
+		return (found == null) ? FlxEase.linear : cast found;
+	}
+
+	static function cameraColor(hex:String):FlxColor
+	{
+		if (hex == null || hex.length < 1) return FlxColor.WHITE;
+
+		var text:String = hex.trim();
+		if (text.startsWith('0x') || text.startsWith('0X')) text = text.substr(2);
+		if (!text.startsWith('#')) text = '#' + text;
+
+		var color:Null<FlxColor> = FlxColor.fromString(text);
+		return (color == null) ? FlxColor.WHITE : color;
+	}
+
+	static function cameraArg(args:Array<String>, index:Int, fallback:String):String
+	{
+		if (args == null || index < 0 || index >= args.length) return fallback;
+		var value:String = args[index].trim();
+		return (value.length < 1) ? fallback : value;
+	}
+
+	static function cameraArgFloat(args:Array<String>, index:Int, fallback:Float):Float
+	{
+		var text:String = cameraArg(args, index, '');
+		if (text.length < 1) return fallback;
+		var value:Float = Std.parseFloat(text);
+		return Math.isNaN(value) ? fallback : value;
+	}
+
+	static function cameraArgBool(args:Array<String>, index:Int, fallback:Bool):Bool
+	{
+		var text:String = cameraArg(args, index, '').toLowerCase();
+		if (text == 'true' || text == '1') return true;
+		if (text == 'false' || text == '0') return false;
+		return fallback;
 	}
 
 	public function finishSong(?ignoreNoteOffset:Bool = false):Void
@@ -3980,6 +4543,7 @@ class PlayState extends MusicBeatState
 		}
 
 		lastStepHit = curStep;
+		cameraBopCheck();
 		setOnScripts('curStep', curStep);
 		callOnScripts('onStepHit');
 	}
@@ -4001,6 +4565,7 @@ class PlayState extends MusicBeatState
 		iconP2.bounce();
 
 		characterBopper(curBeat);
+		cameraBopCheck();
 
 		super.beatHit();
 		lastBeatHit = curBeat;
@@ -4033,13 +4598,7 @@ class PlayState extends MusicBeatState
 			if (generatedMusic && !endingSong && !isCameraOnForcedPos)
 				moveCameraSection();
 
-			var zoomFreq:Int = Math.round(camZoomingFrequency);
-			if (zoomFreq < 1) zoomFreq = 1;
-			if (camZooming && curBeat % zoomFreq == 0 && FlxG.camera.zoom < 1.35 && Motion.zooms())
-			{
-				FlxG.camera.zoom += 0.015 * camZoomingMult;
-				camHUD.zoom += 0.03 * camZoomingMult;
-			}
+			cameraBopCheck();
 
 			if (SONG.notes[curSection].changeBPM)
 			{

@@ -15,6 +15,13 @@ class PsychCamera extends FlxCamera
 	// When true the camera snaps straight to the reset point instead of lerping there
 	public var ForcePos:Bool = false;
 
+	/**
+	 * Visual offset added after the follow maths. A locked deadzone clamps the follow point
+	 * inside the screen, so an offset given to the target would not move the view at all.
+	 */
+	public var followOffset:FlxPoint = FlxPoint.get();
+	var followOffsetApplied:FlxPoint = FlxPoint.get();
+
 	var resetActive:Bool = false;
 	var resetTarget:FlxPoint = FlxPoint.get();
 	var resetEpsilon:Float = 0.5;
@@ -55,6 +62,7 @@ class PsychCamera extends FlxCamera
 			}
 		}
 
+		applyFollowOffset();
 		updateScroll();
 		updateFlash(elapsed);
 		updateFade(elapsed);
@@ -63,6 +71,27 @@ class PsychCamera extends FlxCamera
 
 		updateFlashSpritePosition();
 		updateShake(elapsed);
+	}
+
+	/**
+	 * Takes last frame's offset off the scroll, then adds the new one. The follow maths
+	 * above always works on the offset-free scroll, so the offset cannot pile up.
+	 */
+	function applyFollowOffset():Void
+	{
+		if (followOffsetApplied.x != 0 || followOffsetApplied.y != 0)
+		{
+			scroll.x -= followOffsetApplied.x;
+			scroll.y -= followOffsetApplied.y;
+		}
+
+		followOffsetApplied.set(followOffset.x, followOffset.y);
+
+		if (followOffsetApplied.x != 0 || followOffsetApplied.y != 0)
+		{
+			scroll.x += followOffsetApplied.x;
+			scroll.y += followOffsetApplied.y;
+		}
 	}
 
 	// What the flash sprite's filter chain was last built from. OpenFL's `filters` setter has
