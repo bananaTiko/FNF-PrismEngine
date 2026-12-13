@@ -90,9 +90,7 @@ class ABotSpeaker extends FlxSpriteGroup
 		return temp;
 	}
 	#if funkin.vis
-	// Dynamic on purpose: `Bar` resolves differently depending on which funkin.vis revision is installed,
-	// so we keep the analyzer's struct out of the type system.
-	var levels:Array<Dynamic>;
+	var levels:Array<Bar>;
 	var levelMax:Int = 0;
 	var lastBopBeat:Int = -1;
 	// The audio source the current analyzer was built from. Flixel drops the channel on pause, seek and
