@@ -74,6 +74,7 @@ class CameraShake
 
 	var lastScrollOffsetX:Float = 0;
 	var lastScrollOffsetY:Float = 0;
+	var offsetApplied:Bool = false;
 
 	var mat:Matrix = new Matrix();
 
@@ -83,27 +84,66 @@ class CameraShake
 		this.followObject = followObject;
 	}
 
+	/**
+	 * Points this shake at another camera or follow object. Any offset still on the old one
+	 * is taken back first, so the new one does not start with a stale shake.
+	 */
+	public function bind(newCam:FlxCamera, ?newFollowObject:FlxObject):Void
+	{
+		reset();
+		cam = newCam;
+		followObject = newFollowObject;
+	}
+
+	/** Stops all shake and takes back the scroll offset. */
+	public function reset():Void
+	{
+		undoOffset();
+		fxShakeIntensity = 0;
+		fxShakeDuration = -1000;
+		fxShakeI = -999999;
+		skewX = 0;
+		skewY = 0;
+		viewOffsetX = 0;
+		viewOffsetY = 0;
+		scrollOffsetX = 0;
+		scrollOffsetY = 0;
+	}
+
 	/** Call first in the camera update, so last frame's scroll shake is taken back off. */
 	public function early():Void
 	{
-		if (cam == null) return;
+		undoOffset();
+	}
+
+	/** Takes last frame's scroll offset back off, once. Safe to call when none is on. */
+	function undoOffset():Void
+	{
+		if (!offsetApplied) return;
+		offsetApplied = false;
 
 		if (followObject != null)
 		{
 			followObject.x -= lastScrollOffsetX;
 			followObject.y -= lastScrollOffsetY;
 		}
-		else
+		else if (cam != null)
 		{
 			cam.scroll.x -= lastScrollOffsetX;
 			cam.scroll.y -= lastScrollOffsetY;
 		}
+
+		lastScrollOffsetX = 0;
+		lastScrollOffsetY = 0;
 	}
 
 	/** Call last in the camera update, after the scroll, shake and fade steps. */
 	public function update(elapsed:Float):Void
 	{
 		if (cam == null || cam.canvas == null || cam.flashSprite == null) return;
+
+		// If `early()` was skipped, take the old offset off here instead of adding a second one.
+		undoOffset();
 
 		var smX:Float = ignoreScaleMode ? 1 : FlxG.scaleMode.scale.x;
 		var smY:Float = ignoreScaleMode ? 1 : FlxG.scaleMode.scale.y;
@@ -123,8 +163,11 @@ class CameraShake
 		skewX = 0;
 		skewY = 0;
 
+		// A fade time of 0 would divide by zero below, so keep a small positive step.
+		var fade:Float = Math.max(betterShakeFadeTime, 0.001);
+
 		// The fade target is `cool`: -fadeTime with better shake, 0 without it.
-		var cool:Float = betterShake ? -betterShakeFadeTime : 0;
+		var cool:Float = betterShake ? -fade : 0;
 
 		fxShakeDuration = fxShakeDuration > cool ? fxShakeDuration - elapsed : cool;
 
@@ -152,7 +195,7 @@ class CameraShake
 
 			if (betterShake)
 			{
-				var w:Float = (fxShakeDuration / -cool) + 1;
+				var w:Float = (fxShakeDuration / fade) + 1;
 				var ww:Float = FlxMath.bound(w, 0, 1) * (-betterShakeHardness + 1);
 				var www:Float = FlxMath.bound(w, 0, 1) * betterShakeHardness;
 
@@ -194,6 +237,11 @@ class CameraShake
 			skewX += rSkewX;
 			skewY += rSkewY;
 		}
+		else
+		{
+			// The shake is over, so do not keep its strength for the next one.
+			fxShakeIntensity = 0;
+		}
 
 		// Build the canvas matrix: anchor in, scale, angle, skew, anchor out, offset, screen scale.
 		var aW:Float = width * anchorX;
@@ -219,19 +267,23 @@ class CameraShake
 		cam._flashOffset.x = (width * 0.5) * smX * initialZoom - (camX * smX);
 		cam._flashOffset.y = (height * 0.5) * smY * initialZoom - (camY * smY);
 
-		if (followObject != null)
-		{
-			followObject.x += scrollOffsetX;
-			followObject.y += scrollOffsetY;
-		}
-		else
-		{
-			cam.scroll.x += scrollOffsetX;
-			cam.scroll.y += scrollOffsetY;
-		}
-
 		lastScrollOffsetX = scrollOffsetX;
 		lastScrollOffsetY = scrollOffsetY;
+
+		if (scrollOffsetX != 0 || scrollOffsetY != 0)
+		{
+			if (followObject != null)
+			{
+				followObject.x += scrollOffsetX;
+				followObject.y += scrollOffsetY;
+			}
+			else
+			{
+				cam.scroll.x += scrollOffsetX;
+				cam.scroll.y += scrollOffsetY;
+			}
+			offsetApplied = true;
+		}
 	}
 
 	/**
@@ -246,7 +298,12 @@ class CameraShake
 		m.b = m.a * skb + m.b;
 		m.c = m.c + m.d * skc;
 
-		m.ty = m.tx * skb + m.ty;
-		m.tx = m.tx + m.ty * skc;
+		// Use the translation as it was before the skew. The Lua used the new `ty` for `tx`,
+		// which mixed the two axes.
+		var tx:Float = m.tx;
+		var ty:Float = m.ty;
+
+		m.ty = tx * skb + ty;
+		m.tx = tx + ty * skc;
 	}
 }
