@@ -1,6 +1,7 @@
 package backend;
 
 import flixel.util.FlxAxes;
+import openfl.geom.Matrix;
 
 // PsychCamera handles followLerp based on elapsed
 // and stops camera from snapping at higher framerates
@@ -30,6 +31,13 @@ class PsychCamera extends FlxCamera
 	public var pixelGrid:Float = 12;
 	var pixelScroll:FlxPoint = FlxPoint.get();
 	var pixelScrollReady:Bool = false;
+
+	/**
+	 * Rotate and scale the view around the screen centre instead of the flash sprite corner.
+	 * With the corner as pivot, an angle swings the whole view off screen. From the matrix script.
+	 */
+	public var centerTransform:Bool = true;
+	var centerMatrix:Matrix = new Matrix();
 
 	var resetActive:Bool = false;
 	var resetTarget:FlxPoint = FlxPoint.get();
@@ -82,6 +90,41 @@ class PsychCamera extends FlxCamera
 
 		updateFlashSpritePosition();
 		updateShake(elapsed);
+
+		if (centerTransform) applyCenterTransform();
+	}
+
+	/**
+	 * Builds the camera's own matrix: move to the centre, scale, rotate, move back, then place
+	 * it in screen space. This keeps the centre of the screen still while the view rotates.
+	 */
+	function applyCenterTransform():Void
+	{
+		if (canvas == null || flashSprite == null) return;
+
+		var smX:Float = FlxG.scaleMode.scale.x;
+		var smY:Float = FlxG.scaleMode.scale.y;
+		var hw:Float = width * 0.5;
+		var hh:Float = height * 0.5;
+
+		// The flash sprite is re-placed from the scroll every frame, so take that base back off.
+		var fsX:Float = flashSprite.x - hw * smX * initialZoom;
+		var fsY:Float = flashSprite.y - hh * smY * initialZoom;
+
+		var m:Matrix = centerMatrix;
+		m.identity();
+		m.translate(-hw, -hh);
+		m.scale(scaleX, scaleY);
+		m.rotate(angle * (Math.PI / 180));
+		m.translate(hw, hh);
+		m.translate(fsX, fsY);
+		m.scale(smX, smY);
+
+		canvas.transform.matrix = m;
+
+		flashSprite.rotation = 0;
+		flashSprite.x = hw * smX;
+		flashSprite.y = hh * smY;
 	}
 
 	/**
