@@ -51,14 +51,34 @@ class MusicBeatState extends FlxState
 			//so keep the level the old track already had.
 			var oldVolume:Float = FlxG.sound.music.volume;
 			FlxG.sound.music.stop();
-			FlxG.sound.playMusic(menuMusicTrack(), Math.max(volume, oldVolume));
+			startMenuMusic(Math.max(volume, oldVolume));
 			return FlxG.sound.music != null;
 		}
 
 		if (FlxG.sound.music == null)
-			FlxG.sound.playMusic(menuMusicTrack(), volume);
+			startMenuMusic(volume);
 
 		return FlxG.sound.music != null;
+	}
+
+	/**
+	 * Starts the menu track, and never lets it stop the boot. A favourite used as the
+	 * theme is a whole song, not the short `freakyMenu` loop: its file can be gone, this
+	 * build may not decode it, or the audio device may refuse it. Such a track used to
+	 * take the title screen down with it; now the menus keep playing `freakyMenu`.
+	 */
+	static function startMenuMusic(volume:Float):Void
+	{
+		try
+		{
+			FlxG.sound.playMusic(menuMusicTrack(), volume);
+		}
+		catch (e:Dynamic)
+		{
+			trace('[WARN] Menu theme failed to start, using freakyMenu: ' + e);
+			try FlxG.sound.playMusic(Paths.music('freakyMenu'), volume)
+			catch (e:Dynamic) trace('[WARN] freakyMenu failed to start: ' + e);
+		}
 	}
 
 	/**

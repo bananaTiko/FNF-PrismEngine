@@ -207,6 +207,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   track when none was playing, so `freakyMenu` stayed until something rebuilt the music, even with
   `Favourite Songs Menu Theme` on. It now swaps when the picked favourite changes, at the volume
   the old track had.
+- A menu theme that cannot start now falls back to `freakyMenu` instead of stopping the boot, and a chart or a title file with no BPM keeps the last good tempo instead of dividing by a zero crochet.
 - Changing a character mid-song left the previous one drawn on top of the new one, so Stress kept
   the old tankman visible when it swapped him for the bloody version. The swapped-out character is
   now hidden and hands its visibility to the replacement.

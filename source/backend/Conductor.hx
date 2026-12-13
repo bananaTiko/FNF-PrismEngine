@@ -106,7 +106,7 @@ class Conductor
 			// charts can carry empty sections, MusicBeatState skips them too
 			if(song.notes[i] == null) continue;
 
-			if(song.notes[i].changeBPM && song.notes[i].bpm != curBPM)
+			if(song.notes[i].changeBPM && song.notes[i].bpm > 0 && song.notes[i].bpm != curBPM)
 			{
 				curBPM = song.notes[i].bpm;
 				var event:BPMChangeEvent = {
@@ -137,6 +137,14 @@ class Conductor
 	}
 
 	public static function set_bpm(newBPM:Float):Float {
+		//A chart or a title file can carry no bpm at all, or a zero. `crochet` would then be
+		//infinite and every step in the game divides by it, so keep the last good tempo.
+		if (!(newBPM > 0) || newBPM == Math.POSITIVE_INFINITY)
+		{
+			trace('[WARN] Ignoring bad BPM: ' + newBPM);
+			return bpm;
+		}
+
 		bpm = newBPM;
 		crochet = calculateCrochet(bpm);
 		stepCrochet = crochet / 4;
