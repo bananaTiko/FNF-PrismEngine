@@ -46,10 +46,55 @@ class GamepadIcons
 		'C. Left' => 'right_stick_digital_left', 'C. Right' => 'right_stick_digital_right'
 	];
 
+	/**
+	 * The icon set to use: the pad that is plugged in now, else the last pad that was used,
+	 * else Xbox. A pad flixel cannot name keeps the remembered set too.
+	 */
 	public static function currentModel():FlxGamepadModel
 	{
 		var gamepad:FlxGamepad = FlxG.gamepads.firstActive;
-		return gamepad != null ? gamepad.detectedModel : FlxGamepadModel.UNKNOWN;
+		if(gamepad != null && gamepad.detectedModel != FlxGamepadModel.UNKNOWN)
+		{
+			remember(gamepad.detectedModel);
+			return gamepad.detectedModel;
+		}
+		return modelFromName(ClientPrefs.data.gamepadIcons);
+	}
+
+	/** Name of an icon set as it is saved in the prefs. */
+	static function prefName(model:FlxGamepadModel):String
+	{
+		switch(model)
+		{
+			case PS4, PSVITA:
+				return 'PlayStation';
+			case SWITCH_PRO, SWITCH_JOYCON_LEFT, SWITCH_JOYCON_RIGHT:
+				return 'Nintendo';
+			default:
+				return 'Xbox';
+		}
+	}
+
+	static function modelFromName(name:String):FlxGamepadModel
+	{
+		switch(name)
+		{
+			case 'PlayStation':
+				return PS4;
+			case 'Nintendo':
+				return SWITCH_PRO;
+			default:
+				return XINPUT;
+		}
+	}
+
+	/** Saves the set of the pad in use, so the next launch still shows it. */
+	static function remember(model:FlxGamepadModel):Void
+	{
+		var name:String = prefName(model);
+		if(ClientPrefs.data.gamepadIcons == name) return;
+		ClientPrefs.data.gamepadIcons = name;
+		ClientPrefs.saveSettings();
 	}
 
 	static function modelSuffix(model:FlxGamepadModel):String
@@ -142,11 +187,13 @@ class GamepadIcons
 		if(icon.height > 0) icon.scale.set(ICON_HEIGHT / icon.height, ICON_HEIGHT / icon.height);
 
 		var first = alpha.letters[0];
-		icon.setPosition(first.x, first.y + first.height - icon.height);
+		// add() puts the group's own x and y back on top of the sprite, and the letters already
+		// carry them, so hand over local coordinates or the symbol lands off the screen.
+		icon.setPosition(first.x - alpha.x, first.y + first.height - icon.height - alpha.y);
 		for (letter in alpha.letters)
 			if(letter != null) letter.visible = false;
 
-		alpha.add(icon); // preAdd offsets it by the group's own position
+		alpha.add(icon);
 		return true;
 	}
 }

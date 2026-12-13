@@ -121,6 +121,9 @@ import states.TitleState;
 	public var healthIconBounce:String = 'Old';
 	// Rebuild a script when its file changes while the game runs. Off by default.
 	public var scriptHotReload:Bool = false;
+	// Button symbols for the bind menus: 'Xbox', 'PlayStation' or 'Nintendo'. It follows the
+	// last pad that was used, so the menu keeps its symbols after that pad is unplugged.
+	public var gamepadIcons:String = 'Xbox';
 }
 
 class ClientPrefs {
