@@ -198,14 +198,6 @@ class PlayState extends MusicBeatState
 
 	public var ratingsData:Array<Rating> = Rating.loadDefault();
 
-	//Judgement counts for the whole song. Scripts can replace the rating array, so the hits
-	//are counted as they happen instead of being read back by name at the end.
-	#if ACHIEVEMENTS_ALLOWED
-	var judgedSick:Int = 0;
-	var judgedShit:Int = 0;
-	var judgedOther:Int = 0;
-	#end
-
 	private var generatedMusic:Bool = false;
 	public var endingSong:Bool = false;
 	public var startingSong:Bool = false;
@@ -3072,9 +3064,7 @@ class PlayState extends MusicBeatState
 		var weekNoMiss:String = WeekData.getWeekFileName() + '_nomiss';
 		//Sp. Collab 1 is keyed by its week name ("collab1") instead of its file name.
 		if(WeekData.getWeekFileName() == 'spaghetti') weekNoMiss = 'collab1_nomiss';
-		checkForAchievement([weekNoMiss, 'ur_bad', 'ur_good', 'hype', 'two_keys', 'toastie', 'sicko_mode', 'shitty', 'nice', 'ur_worse',
-			'hard_nomiss', 'hard_50miss', 'one_key', 'zero', 'middle_man', 'down_dude', 'muti_maniac', 'you_play_like_this', 'beef_gamer',
-			'retro_rapper' #if BASE_GAME_FILES, 'debugger' #end]);
+		checkForAchievement([weekNoMiss, 'ur_bad', 'ur_good', 'hype', 'two_keys', 'toastie' #if BASE_GAME_FILES, 'debugger' #end]);
 		#end
 
 		var ret:Dynamic = callOnScripts('onEndSong', null, true);
@@ -3241,11 +3231,6 @@ class PlayState extends MusicBeatState
 		if(!note.ratingDisabled)
 		{
 			daRating.hits++;
-			#if ACHIEVEMENTS_ALLOWED
-			if(daRating.name == 'sick') judgedSick++;
-			else if(daRating.name == 'shit') judgedShit++;
-			else judgedOther++;
-			#end
 		}
 		note.rating = daRating.name;
 		score = daRating.score;
@@ -3622,7 +3607,7 @@ class PlayState extends MusicBeatState
 				playerDance();
 
 			#if ACHIEVEMENTS_ALLOWED
-			else checkForAchievement(['oversinging', 'you_enjoy_this']);
+			else checkForAchievement(['oversinging']);
 			#end
 		}
 
@@ -4503,52 +4488,6 @@ class PlayState extends MusicBeatState
 					case 'two_keys':
 						unlock = (!usedPractice && keysPressed.length <= 2);
 
-					case 'sicko_mode':
-						//Every judged note was a Sick, and nothing was missed.
-						unlock = (!usedPractice && songMisses < 1 && judgedSick > 0 && judgedOther < 1);
-
-					case 'shitty':
-						unlock = (!usedPractice && songMisses < 1 && judgedShit > 0 && judgedSick < 1 && judgedOther < 1);
-
-					case 'nice':
-						unlock = (Math.floor(ratingPercent * 100) == 69);
-
-					case 'ur_worse':
-						unlock = (ratingPercent < 0.05 && !practiceMode);
-
-					case 'hard_nomiss':
-						unlock = (!usedPractice && songMisses < 1 && Difficulty.getString().toUpperCase() == 'HARD');
-
-					case 'hard_50miss':
-						unlock = (!usedPractice && songMisses >= 50 && Difficulty.getString().toUpperCase() == 'HARD');
-
-					case 'one_key':
-						unlock = (!usedPractice && keysPressed.length == 1);
-
-					case 'zero':
-						unlock = (!usedPractice && keysPressed.length == 0);
-
-					case 'middle_man':
-						unlock = ClientPrefs.data.middleScroll;
-
-					case 'down_dude':
-						unlock = ClientPrefs.data.downScroll;
-
-					case 'muti_maniac':
-						unlock = ClientPrefs.data.downScroll && ClientPrefs.data.middleScroll;
-
-					case 'you_play_like_this':
-						unlock = (!usedPractice && ClientPrefs.data.hideHud);
-
-					case 'beef_gamer':
-						unlock = ClientPrefs.data.shaders;
-
-					case 'you_enjoy_this':
-						unlock = (!usedPractice && boyfriend.holdTimer >= 20);
-
-					case 'retro_rapper':
-						unlock = (!usedPractice && boyfriend.curCharacter != null && boyfriend.curCharacter.startsWith('bf-pixel'));
-
 					case 'toastie':
 						unlock = (!ClientPrefs.data.cacheOnGPU && !ClientPrefs.data.shaders && ClientPrefs.data.lowQuality && !ClientPrefs.data.antialiasing);
 
@@ -4807,11 +4746,6 @@ class PlayState extends MusicBeatState
 		totalPlayed = 0;
 		totalNotesHit = 0;
 		keysPressed = [];
-		#if ACHIEVEMENTS_ALLOWED
-		judgedSick = 0;
-		judgedShit = 0;
-		judgedOther = 0;
-		#end
 		boyfriendIdleTime = 0;
 		boyfriendIdled = false;
 
