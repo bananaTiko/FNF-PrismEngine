@@ -723,6 +723,10 @@ class PlayState extends MusicBeatState
 		FlxG.camera.zoom = defaultCamZoom * stageZoomFill();
 		FlxG.camera.snapToTarget();
 
+		// A scroll shake on the game camera moves its follow point, because the follow maths
+		// rewrites the scroll every frame.
+		(cast camGame:backend.PsychCamera).cameraShake.followObject = camFollow;
+
 		// Pixel art shimmers when the camera sits between pixels, so pixel stages glide
 		// on a grid instead of following with the normal camera lerp.
 		if (isPixelStage && pixelCamera.enabled && Std.isOfType(camGame, backend.PsychCamera))
