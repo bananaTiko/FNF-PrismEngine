@@ -101,11 +101,9 @@ class Main extends Sprite
 		// Lua-less builds silently lose every "runsGlobally" mod's assets and scripts.
 		Mods.pushGlobalMods();
 		Mods.loadTopMod();
-		backend.BootLog.log('Main: mods loaded');
 
 		FlxG.save.bind('prism', CoolUtil.getSavePath());
 		Highscore.load();
-		backend.BootLog.log('Main: save bound');
 
 		#if (cpp && windows)
 		// The title bar is painted by Windows, not by us, so it has to be recoloured before the
@@ -183,14 +181,11 @@ class Main extends Sprite
 		Controls.instance = new Controls();
 		ClientPrefs.loadDefaultKeys();
 		#if ACHIEVEMENTS_ALLOWED Achievements.load(); #end
-		backend.BootLog.log('Main: creating FlxGame');
 		var flxGame:FlxGame = new FlxGame(game.width, game.height, game.initialState, game.framerate, game.framerate, game.skipSplash, game.startFullscreen);
-		backend.BootLog.log('Main: FlxGame created');
 		// V-Slice's volume box instead of flixel's plain meter. FlxGame builds the tray when it
 		// is added to the stage, so it only sees the class if it is set before addChild.
 		@:privateAccess flxGame._customSoundTray = backend.VolumeBox;
 		addChild(flxGame);
-		backend.BootLog.log('Main: FlxGame added');
 
 		#if (!mobile && FLX_SOUND_TRAY)
 		// The tray only updates while it is active. Starting it active is what lets the box

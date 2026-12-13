@@ -67,33 +67,14 @@ class TitleState extends MusicBeatState
 
 	override public function create():Void
 	{
-		// TEMPORARY boot log: the plain error box at start-up hides the stack, so catch it
-		// here, write it to bootlog.txt, and let the crash carry on as before.
-		backend.BootLog.log('TitleState.create');
-		try
-		{
-			createInner();
-		}
-		catch (e:Dynamic)
-		{
-			backend.BootLog.crash('TitleState.create', e);
-			throw e;
-		}
-	}
-
-	function createInner():Void
-	{
 		Paths.clearStoredMemory();
 		super.create();
 		Paths.clearUnusedMemory();
 
 		if(!initialized)
 		{
-			backend.BootLog.log('TitleState: prefs');
 			ClientPrefs.loadPrefs();
-			backend.BootLog.log('TitleState: phrases');
 			Language.reloadPhrases();
-			backend.BootLog.log('TitleState: phrases done');
 		}
 
 		curWacky = FlxG.random.getObject(getIntroTextShit());
@@ -141,7 +122,6 @@ class TitleState extends MusicBeatState
 
 	function startIntro()
 	{
-		backend.BootLog.log('TitleState.startIntro');
 		persistentUpdate = true;
 		if (!initialized && FlxG.sound.music == null)
 			FlxG.sound.playMusic(Paths.music('freakyMenu'), 0);

@@ -169,8 +169,6 @@ class MusicBeatState extends FlxState
 	}
 
 	override function create() {
-		BootLog.log('create ' + Type.getClassName(Type.getClass(this)));
-
 		// a state change is also the moment to look the audio device up again:
 		// unplugging headphones kills OpenAL's device without telling anyone. Only a
 		// changed device is rebuilt, so the menu track normally keeps playing. A rebuild
@@ -188,10 +186,8 @@ class MusicBeatState extends FlxState
 		#if MODS_ALLOWED Mods.updatedOnState = false; #end
 
 		if(!_psychCameraInitialized) initPsychCamera();
-		BootLog.log('camera ready');
 
 		super.create();
-		BootLog.log('base state created');
 
 		lastWidth = FlxG.width;
 		lastHeight = FlxG.height;
