@@ -478,6 +478,12 @@ class PlayState extends MusicBeatState
 		FlxG.cameras.add(camHUD, false);
 		FlxG.cameras.add(camOther, false);
 
+		// The camera matrix and its fading shake run on the gameplay cameras only. Menus,
+		// editors and cutscenes keep flixel's normal camera.
+		(cast camGame:backend.PsychCamera).cameraShake.enabled = true;
+		(cast camHUD:backend.PsychCamera).cameraShake.enabled = true;
+		(cast camOther:backend.PsychCamera).cameraShake.enabled = true;
+
 		persistentUpdate = true;
 		persistentDraw = true;
 

@@ -35,6 +35,12 @@ class CameraShake
 	/** true: the shake moves the scroll of the game camera, not the view. */
 	public static var useScrollForShake:Bool = false;
 
+	/**
+	 * Off by default. Menus, editors and cutscenes keep flixel's normal camera, so only the
+	 * cameras that send true here get the matrix and the fading shake.
+	 */
+	public var enabled:Bool = false;
+
 	public var cam:FlxCamera;
 
 	/**
@@ -113,6 +119,7 @@ class CameraShake
 	/** Call first in the camera update, so last frame's scroll shake is taken back off. */
 	public function early():Void
 	{
+		// Always runs, so turning `enabled` off mid shake still takes its offset back off.
 		undoOffset();
 	}
 
@@ -140,7 +147,7 @@ class CameraShake
 	/** Call last in the camera update, after the scroll, shake and fade steps. */
 	public function update(elapsed:Float):Void
 	{
-		if (cam == null || cam.canvas == null || cam.flashSprite == null) return;
+		if (!enabled || cam == null || cam.canvas == null || cam.flashSprite == null) return;
 
 		// If `early()` was skipped, take the old offset off here instead of adding a second one.
 		undoOffset();
