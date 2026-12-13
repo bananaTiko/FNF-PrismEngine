@@ -188,7 +188,8 @@ class PlayState extends MusicBeatState
 	/** Movement the focused character's sing animations add to the camera. `pos` is written by the system. */
 	public var camMove = {
 		isEnabled: true,
-		isAngleEnabled: true,
+		// Off by default: a leaning camera changes the stage framing on every note.
+		isAngleEnabled: false,
 		pos: {x: 0.0, y: 0.0},
 		amount: 25.0,
 		angle: 0.25,
@@ -200,7 +201,11 @@ class PlayState extends MusicBeatState
 
 	public var cameraVars = {
 		lerp: {follow: 0.04, zoom: 0.05},
-		speed: 1.0
+		speed: 1.0,
+		// The bop may not zoom in past base zoom * this. 1.15 keeps the shot on screen.
+		maxZoomIn: 1.15,
+		// The sing movement may not shift more than this part of the visible view.
+		maxMove: 0.04
 	};
 
 	public var camZoomingVars = {
@@ -2736,11 +2741,13 @@ class PlayState extends MusicBeatState
 				gfSpeed = Math.round(flValue1);
 
 			case 'Add Camera Zoom':
-				if(Motion.zooms() && FlxG.camera.zoom < 1.35) {
+				// The old limit of 1.35 assumed a stage zoom near 1. Use the stage's own zoom
+				// instead, or a 0.5 zoom stage would zoom in far past its framing.
+				if(Motion.zooms() && FlxG.camera.zoom < cameraGameZoomCap()) {
 					if(flValue1 == null) flValue1 = 0.015;
 					if(flValue2 == null) flValue2 = 0.03;
 
-					FlxG.camera.zoom += flValue1;
+					FlxG.camera.zoom = Math.min(FlxG.camera.zoom + flValue1, cameraGameZoomCap());
 					camHUD.zoom += flValue2;
 				}
 
@@ -3227,6 +3234,15 @@ class PlayState extends MusicBeatState
 			pos.y = 0;
 		}
 
+		// Keep the shift inside a small part of the view, so the stage framing stays put.
+		if (cameraVars.maxMove > 0 && camGame.zoom > 0)
+		{
+			var limitX:Float = (FlxG.width / camGame.zoom) * cameraVars.maxMove;
+			var limitY:Float = (FlxG.height / camGame.zoom) * cameraVars.maxMove;
+			pos.x = Math.max(-limitX, Math.min(limitX, pos.x));
+			pos.y = Math.max(-limitY, Math.min(limitY, pos.y));
+		}
+
 		camAngleOffset = angle;
 		// The camera adds this after its follow maths, so stage tweens on camFollow still win.
 		if (Std.isOfType(camGame, backend.PsychCamera))
@@ -3330,15 +3346,32 @@ class PlayState extends MusicBeatState
 		if (camZoomingVars.zoomDisabled || !camZoomingVars.booping || !Motion.zooms()) return;
 
 		var strength:Float = camZoomingVars.zoomStrength * camZoomingVars.zoomMult;
-		camGame.zoom += gameAdd * strength * camZoomingVars.gameZoom.mult;
-		camHUD.zoom += hudAdd * strength * camZoomingVars.hudZoom.mult;
+		var gameAmount:Float = gameAdd * strength * camZoomingVars.gameZoom.mult;
+		var cap:Float = cameraGameZoomCap();
 
-		var cap:Float = camZoomingVars.maxZoom;
-		if (cap > 0)
+		// A zoom a stage or a script set stays as it is: only add under the cap.
+		if (gameAmount > 0)
 		{
-			camGame.zoom = Math.min(camGame.zoom, cap);
-			camHUD.zoom = Math.min(camHUD.zoom, cap);
+			if (camGame.zoom < cap) camGame.zoom = Math.min(camGame.zoom + gameAmount, cap);
 		}
+		else camGame.zoom += gameAmount;
+
+		camHUD.zoom += hudAdd * strength * camZoomingVars.hudZoom.mult;
+		if (camZoomingVars.maxZoom > 0) camHUD.zoom = Math.min(camHUD.zoom, camZoomingVars.maxZoom);
+	}
+
+	/**
+	 * Highest zoom the bop and the zoom events may add. The stage was framed for its
+	 * default zoom, so a bop that kept adding would crop the shot more and more.
+	 */
+	public function cameraGameZoomCap():Float
+	{
+		var base:Float = defaultCamZoom * stageZoomFill() * gameZoomDefault() * camZoomingVars.gameZoom.mult + camZoomingVars.zoomOffset;
+		var margin:Float = (cameraVars.maxZoomIn > 0) ? cameraVars.maxZoomIn : 1;
+		var cap:Float = base * margin;
+
+		if (camZoomingVars.maxZoom > 0 && camZoomingVars.maxZoom < cap) cap = camZoomingVars.maxZoom;
+		return cap;
 	}
 
 	/** Runs the automatic bop when the song reaches the configured STEP, BEAT or SECTION. */
@@ -3366,7 +3399,15 @@ class PlayState extends MusicBeatState
 		if (camGame == null || camHUD == null || !Motion.zooms()) return;
 
 		var which:String = (target == null) ? 'both' : target.toLowerCase().trim();
-		if (which == 'both' || which == 'camgame' || which == 'game' || which == 'camera') camGame.zoom += value;
+		if (which == 'both' || which == 'camgame' || which == 'game' || which == 'camera')
+		{
+			var cap:Float = cameraGameZoomCap();
+			if (value > 0)
+			{
+				if (camGame.zoom < cap) camGame.zoom = Math.min(camGame.zoom + value, cap);
+			}
+			else camGame.zoom += value;
+		}
 		if (which == 'both' || which == 'camhud' || which == 'hud' || which == 'ui') camHUD.zoom += value;
 	}
 
