@@ -22,6 +22,15 @@ class PsychCamera extends FlxCamera
 	public var followOffset:FlxPoint = FlxPoint.get();
 	var followOffsetApplied:FlxPoint = FlxPoint.get();
 
+	// Pixel stage view. The camera glides to the target with its own lerp and lands on a
+	// grid, so 6x pixel art does not crawl between pixels while the camera moves.
+	public var pixelFollow:Bool = false;
+	public var pixelLerp:Float = 0.07;
+	public var pixelOffset:FlxPoint = FlxPoint.get(600, 380);
+	public var pixelGrid:Float = 12;
+	var pixelScroll:FlxPoint = FlxPoint.get();
+	var pixelScrollReady:Bool = false;
+
 	var resetActive:Bool = false;
 	var resetTarget:FlxPoint = FlxPoint.get();
 	var resetEpsilon:Float = 0.5;
@@ -39,6 +48,7 @@ class PsychCamera extends FlxCamera
 		if (ForcePos)
 		{
 			scroll.set(resetTarget.x, resetTarget.y);
+			pixelScroll.set(scroll.x, scroll.y);
 			resetActive = false;
 		}
 		else
@@ -46,7 +56,8 @@ class PsychCamera extends FlxCamera
 			// follow the target, if there is one
 			if (target != null && !resetActive)
 			{
-				updateFollowDelta(elapsed);
+				if (pixelFollow) updatePixelFollow(elapsed);
+				else updateFollowDelta(elapsed);
 			}
 
 			if (resetActive)
@@ -71,6 +82,31 @@ class PsychCamera extends FlxCamera
 
 		updateFlashSpritePosition();
 		updateShake(elapsed);
+	}
+
+	/**
+	 * Pixel stage follow: ease the scroll towards the target, then round it to the grid.
+	 * `pixelLerp` is the amount the script used per 60 FPS frame, so it becomes an
+	 * exponential step here to look the same at any framerate.
+	 */
+	function updatePixelFollow(elapsed:Float):Void
+	{
+		if (!pixelScrollReady)
+		{
+			pixelScroll.set(scroll.x, scroll.y);
+			pixelScrollReady = true;
+		}
+
+		var targetX:Float = target.x + targetOffset.x - pixelOffset.x;
+		var targetY:Float = target.y + targetOffset.y - pixelOffset.y;
+
+		var step:Float = 1 - Math.exp(-elapsed * 60 * Math.max(pixelLerp, 0));
+		pixelScroll.x += (targetX - pixelScroll.x) * step;
+		pixelScroll.y += (targetY - pixelScroll.y) * step;
+
+		var grid:Float = Math.max(pixelGrid, 1);
+		scroll.x = Math.round(pixelScroll.x / grid) * grid;
+		scroll.y = Math.round(pixelScroll.y / grid) * grid;
 	}
 
 	/**
@@ -173,6 +209,23 @@ class PsychCamera extends FlxCamera
 		super.shake(Intensity, Duration, OnComplete, Force, Axes);
 	}
 
+	override public function snapToTarget():Void
+	{
+		if (pixelFollow && target != null)
+		{
+			pixelScroll.set(target.x + targetOffset.x - pixelOffset.x, target.y + targetOffset.y - pixelOffset.y);
+			var grid:Float = Math.max(pixelGrid, 1);
+			scroll.x = Math.round(pixelScroll.x / grid) * grid;
+			scroll.y = Math.round(pixelScroll.y / grid) * grid;
+			pixelScrollReady = true;
+			return;
+		}
+
+		super.snapToTarget();
+		pixelScroll.set(scroll.x, scroll.y);
+		pixelScrollReady = true;
+	}
+
 	public inline function resetToPoint(p:FlxPoint):Void
 	{
 		resetTo(p.x, p.y);
@@ -181,6 +234,7 @@ class PsychCamera extends FlxCamera
 	public inline function resetTo(x:Float, y:Float):Void
 	{
 		resetTarget.set(x, y);
+		pixelScrollReady = false;
 		if (ForcePos)
 		{
 			scroll.set(resetTarget.x, resetTarget.y);

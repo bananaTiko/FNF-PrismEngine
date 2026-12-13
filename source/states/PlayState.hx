@@ -199,6 +199,18 @@ class PlayState extends MusicBeatState
 	/** `auto` follows the chart sections. Any other value holds the camera where an event put it. */
 	public var camFollowStyle:String = 'auto';
 
+	/**
+	 * Pixel stages only. The camera glides to the follow point and stays on a grid, so the
+	 * pixel art does not shimmer between pixels. From the pixel-stage camera script.
+	 */
+	public var pixelCamera = {
+		enabled: true,
+		lerp: 0.07,
+		offsetX: 600.0,
+		offsetY: 380.0,
+		grid: 12.0
+	};
+
 	public var cameraVars = {
 		lerp: {follow: 0.04, zoom: 0.05},
 		speed: 1.0,
@@ -710,6 +722,18 @@ class PlayState extends MusicBeatState
 		FlxG.camera.follow(camFollow, LOCKON, 0);
 		FlxG.camera.zoom = defaultCamZoom * stageZoomFill();
 		FlxG.camera.snapToTarget();
+
+		// Pixel art shimmers when the camera sits between pixels, so pixel stages glide
+		// on a grid instead of following with the normal camera lerp.
+		if (isPixelStage && pixelCamera.enabled && Std.isOfType(camGame, backend.PsychCamera))
+		{
+			var pixelCam:backend.PsychCamera = cast camGame;
+			pixelCam.pixelFollow = true;
+			pixelCam.pixelLerp = pixelCamera.lerp;
+			pixelCam.pixelOffset.set(pixelCamera.offsetX, pixelCamera.offsetY);
+			pixelCam.pixelGrid = Math.max(pixelCamera.grid, 1);
+			pixelCam.pixelPerfectRender = true;
+		}
 
 		FlxG.worldBounds.set(0, 0, FlxG.width, FlxG.height);
 		moveCameraSection();
