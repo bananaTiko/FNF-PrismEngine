@@ -39,8 +39,9 @@ class SserafimLipSync extends FlxAtlasSprite
 		var lip:Array<Float> = (anim != null && offsets.exists(anim)) ? offsets.get(anim) : offsets.get('idle');
 		if (lip == null || lip.length < 3) return;
 
-		x = lip[0];
-		y = lip[1];
+		// V-Slice puts these on the sprite's offset, not its position: the sprite is drawn
+		// on the atlas' mouth symbol, and the offset nudges it onto the face.
+		offset.set(lip[0], lip[1]);
 		angle = lip[2];
 	}
 
@@ -48,8 +49,16 @@ class SserafimLipSync extends FlxAtlasSprite
 	public function advance():Void
 	{
 		if (anim == null || anim.curInstance == null || anim.curSymbol == null) return;
+		var frameCount:Int = Std.int(Math.max(anim.length, 1));
+		if (frameCount <= 1)
+		{
+			anim.curFrame = 0;
+			return;
+		}
 		//the song clock starts at 0, which would ask for frame -1
 		var frame:Int = singing ? Std.int(Conductor.songPosition / 1000 * 24) - 1 : 0;
-		anim.curFrame = frame < 0 ? 0 : frame;
+		if (frame < 0) frame = 0;
+		// Loop the flap instead of clamping on the last frame once the song passes it.
+		anim.curFrame = frame % frameCount;
 	}
 }
