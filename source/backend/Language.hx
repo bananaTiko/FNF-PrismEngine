@@ -18,6 +18,14 @@ class Language
 		var loadedText:Array<String> = Mods.mergeAllTextsNamed('data/$langFile.lang');
 		//trace(loadedText);
 
+		// The save can name a pack that an update removed, with its art already gone.
+		// Loading it would leave the game with missing images, so go back to English.
+		if(!assetsExist(loadedText.join('\n')))
+		{
+			ClientPrefs.data.language = ClientPrefs.defaultData.language;
+			loadedText = Mods.mergeAllTextsNamed('data/' + ClientPrefs.data.language + '.lang');
+		}
+
 		phrases.clear();
 		var hasPhrases:Bool = false;
 		for (num => phrase in loadedText)
@@ -58,6 +66,40 @@ class Language
 		#else
 		AlphaCharacter.loadAlphabetData();
 		#end
+	}
+
+	/**
+	 * True when every image a language file points at is in this build. The asset copy
+	 * never deletes, so an update can leave an old `.lang` behind with no art next to it,
+	 * and picking that pack crashes the game. Targets without a file system trust the pack.
+	 */
+	public static function assetsExist(text:String):Bool
+	{
+		#if sys
+		if(text == null) return false;
+
+		for (line in text.split('\n'))
+		{
+			line = line.trim();
+			if(line.length < 4 || line.startsWith('//')) continue;
+
+			var n:Int = line.indexOf(':');
+			if(n < 0) continue;
+
+			var value:String = line.substr(n);
+			var open:Int = value.indexOf('"');
+			if(open < 0) continue;
+
+			var path:String = value.substring(open + 1, value.lastIndexOf('"')).trim();
+			if(!path.startsWith('images/')) continue;
+			if(path.endsWith('.png') || path.endsWith('.xml') || path.endsWith('.json')) continue;
+
+			var image:String = '$path.png';
+			var file:String = Paths.getPath(image, openfl.utils.AssetType.IMAGE);
+			if(!sys.FileSystem.exists(file) && !Paths.fileExists(image, openfl.utils.AssetType.IMAGE)) return false;
+		}
+		#end
+		return true;
 	}
 
 	inline public static function getPhrase(key:String, ?defaultPhrase:String, values:Array<Dynamic> = null):String

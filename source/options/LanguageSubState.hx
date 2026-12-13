@@ -30,18 +30,22 @@ class LanguageSubState extends MusicBeatSubstate
 				if(file.toLowerCase().endsWith('.lang'))
 				{
 					var langFile:String = file.substring(0, file.length - '.lang'.length).trim();
+					var path:String = '$directory/$file';
+					#if MODS_ALLOWED 
+					var txt:String = File.getContent(path);
+					#else
+					var txt:String = Assets.getText(path);
+					#end
+
+					// A pack an update removed can leave its .lang behind with no art. Listing it
+					// only makes the menu longer, and picking it crashes the game.
+					if(!Language.assetsExist(txt)) continue;
+
 					if(!languages.contains(langFile))
 						languages.push(langFile);
 
 					if(!displayLanguages.exists(langFile))
 					{
-						var path:String = '$directory/$file';
-						#if MODS_ALLOWED 
-						var txt:String = File.getContent(path);
-						#else
-						var txt:String = Assets.getText(path);
-						#end
-
 						var id:Int = txt.indexOf('\n');
 						if(id > 0) //language display name shouldnt be an empty string or null
 						{
