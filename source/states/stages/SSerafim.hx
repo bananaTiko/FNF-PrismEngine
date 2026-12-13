@@ -389,12 +389,13 @@ class SSerafim extends BaseStage
 
 	function createLipSyncs():Void
 	{
-		var ids:Array<String> = ['sserafim-yunjin', 'sserafim-kazuha', 'sserafim-chaewon', 'sserafim-eunchae', 'sserafim-sakura', 'sserafim-gf'];
 		for (i in 0...band.length)
 		{
 			var char:Character = band[i];
-			var id:String = ids[i];
-			if (char == null || !LIP_OFFSETS.exists(id) || char.atlas == null) continue;
+			if (char == null) continue;
+			// The player is BF, who has his own mouth art and no SSERAFIM lip-sync atlas.
+			var id:String = char.curCharacter;
+			if (!LIP_OFFSETS.exists(id) || char.atlas == null) continue;
 
 			try
 			{
@@ -500,9 +501,34 @@ class SSerafim extends BaseStage
 
 	function placeCharacter(char:Character, feetX:Float, feetY:Float):Void
 	{
-		if (!char.isAnimateAtlas || char.atlas == null || char.atlas.anim.curInstance == null)
+		// The band is Animate atlases, but the player is a normal Sparrow character
+		// (BF), which has no atlas to measure: its current frame is the pose, and its
+		// size is the origin V-Slice uses.
+		var originW:Float = 0;
+		var originH:Float = 0;
+		if (char.isAnimateAtlas && char.atlas != null && char.atlas.anim.curInstance != null)
 		{
-			FlxG.log.warn('SSerafim: ${char.curCharacter} has no Animate atlas to measure');
+			originW = char.atlas.width;
+			originH = char.atlas.height;
+			if (originW < 1 || originH < 1)
+			{
+				var measured:Array<Float> = measurePose(char);
+				if (measured != null)
+				{
+					originW = measured[0];
+					originH = measured[1];
+				}
+			}
+		}
+		else
+		{
+			originW = char.width;
+			originH = char.height;
+		}
+
+		if (originW < 1 || originH < 1)
+		{
+			FlxG.log.warn('SSerafim: could not measure ${char.curCharacter}, leaving it where it is');
 			return;
 		}
 
@@ -524,20 +550,6 @@ class SSerafim extends BaseStage
 		{
 			groupX = game.gfGroup.x;
 			groupY = game.gfGroup.y;
-		}
-
-		var originW:Float = char.atlas.width;
-		var originH:Float = char.atlas.height;
-		if (originW < 1 || originH < 1)
-		{
-			var measured:Array<Float> = measurePose(char);
-			if (measured == null)
-			{
-				FlxG.log.warn('SSerafim: could not measure ${char.curCharacter}, leaving it where it is');
-				return;
-			}
-			originW = measured[0];
-			originH = measured[1];
 		}
 
 		var offset:Array<Float> = CHAR_OFFSETS.get(char.curCharacter);
