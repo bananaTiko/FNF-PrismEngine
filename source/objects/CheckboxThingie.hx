@@ -1,5 +1,7 @@
 package objects;
 
+import backend.ui.PsychUITheme;
+
 class CheckboxThingie extends FlxSprite
 {
 	public var sprTracker:FlxSprite;
@@ -7,8 +9,40 @@ class CheckboxThingie extends FlxSprite
 	public var copyAlpha:Bool = true;
 	public var offsetX:Float = 0;
 	public var offsetY:Float = 0;
+	//True when the dark atlas drew this box instead of the animated checkbox atlas.
+	public var darkSkin:Bool = false;
+
+	//The dark box is 16px art drawn at 4x. These shifts centre it where the old
+	//~100px checkbox sat, so the Options menus keep their line-up.
+	static inline var DARK_SCALE:Int = 4;
+	static inline var DARK_SHIFT_X:Float = 18;
+	static inline var DARK_SHIFT_Y:Float = 16;
+
 	public function new(x:Float = 0, y:Float = 0, ?checked = false) {
 		super(x, y);
+
+		if(PsychUITheme.DARK)
+		{
+			try
+			{
+				loadGraphic(PsychUITheme.checkboxGraphic(), true, 16, 16);
+				animation.add('false', [0]);
+				animation.add('true', [1]);
+				animation.play('false');
+				darkSkin = true;
+				antialiasing = false; //crisp 4x pixel art
+				setGraphicSize(16 * DARK_SCALE);
+				updateHitbox();
+				daValue = checked;
+				return;
+			}
+			catch(e:Dynamic)
+			{
+				//A missing dark atlas falls back to the old animated checkbox.
+				darkSkin = false;
+				frames = null;
+			}
+		}
 
 		frames = Paths.getSparrowAtlas('checkboxanim');
 		animation.addByPrefix("unchecked", "checkbox0", 24, false);
@@ -27,7 +61,10 @@ class CheckboxThingie extends FlxSprite
 
 	override function update(elapsed:Float) {
 		if (sprTracker != null) {
-			setPosition(sprTracker.x - 130 + offsetX, sprTracker.y + 30 + offsetY);
+			if(darkSkin)
+				setPosition(sprTracker.x - 130 + offsetX + DARK_SHIFT_X, sprTracker.y + 30 + offsetY + DARK_SHIFT_Y);
+			else
+				setPosition(sprTracker.x - 130 + offsetX, sprTracker.y + 30 + offsetY);
 			if(copyAlpha) {
 				alpha = sprTracker.alpha;
 			}
@@ -36,6 +73,12 @@ class CheckboxThingie extends FlxSprite
 	}
 
 	private function set_daValue(check:Bool):Bool {
+		if(darkSkin) {
+			animation.play(check ? 'true' : 'false');
+			offset.set(0, 0);
+			return check;
+		}
+
 		//A missing `checkboxanim` atlas leaves no animation, and `.name` would throw.
 		if(animation.curAnim == null)
 			return check;

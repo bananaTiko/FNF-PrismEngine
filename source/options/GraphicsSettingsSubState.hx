@@ -56,7 +56,7 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 
 		#if !html5 //Apparently other framerates isn't correctly supported on Browser? Probably it has some V-Sync shit enabled by default, idk
 		var option:Option = new Option('Framerate Mode',
-			'VSync runs the game at your monitor\'s refresh rate,\nUnlimited removes the cap entirely and\nLimited uses the Framerate setting below.',
+			'VSync matches your monitor\'s refresh rate,\nUnlimited lets the game draw as fast as it can,\nand Limited uses the Framerate setting below.',
 			'framerateMode',
 			STRING,
 			['VSync', 'Limited', 'Unlimited']);

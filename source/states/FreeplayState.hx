@@ -406,13 +406,13 @@ class FreeplayState extends MusicBeatState
 		player = new MusicPlayer(this);
 		add(player);
 
-		//Search bar: Silence-Engine's freeplay runs it across the top as a framed panel with a
-		//'>' prompt, so the song list keeps the whole width. The editing itself stays with
-		//PsychUIInputText, which already handles accents, paste and the blinking caret.
-		var barW:Int = Std.int(Math.min(FlxG.width * 0.42, 460));
+		//Search bar: back at its original top-left spot with its old 320x38 panel. The
+		//editing itself stays with PsychUIInputText, which already handles accents, paste
+		//and the blinking caret.
+		var barW:Int = 320;
 		var barH:Int = 38;
-		var barX:Float = (FlxG.width - barW) / 2;
-		var barY:Float = 48;
+		var barX:Float = 10;
+		var barY:Float = 8;
 
 		searchBorder = new FlxSprite(barX - 2, barY - 2).makeGraphic(barW + 4, barH + 4, FlxColor.WHITE);
 		searchBorder.alpha = 0.35;
@@ -420,16 +420,16 @@ class FreeplayState extends MusicBeatState
 		add(searchBorder);
 
 		searchBG = new FlxSprite(barX, barY).makeGraphic(barW, barH, FlxColor.BLACK);
-		searchBG.alpha = 0.7;
+		searchBG.alpha = 0.6;
 		searchBG.scrollFactor.set();
 		add(searchBG);
 
-		searchIcon = new FlxText(barX + 12, barY + 8, 24, '>', 22);
+		searchIcon = new FlxText(barX + 10, barY + 8, 24, '>', 22);
 		searchIcon.setFormat(Paths.font('vcr.ttf'), 22, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		searchIcon.scrollFactor.set();
 		add(searchIcon);
 
-		searchBox = new PsychUIInputText(barX + 40, barY + 9, barW - 52, '', 18);
+		searchBox = new PsychUIInputText(barX + 36, barY + 9, barW - 46, '', 18);
 		//The panel behind the field is ours now, so blank the input's own sprites: the old
 		//black field on a black panel hid whatever was typed.
 		searchBox.bg.alpha = 0;
@@ -441,7 +441,7 @@ class FreeplayState extends MusicBeatState
 		searchBox.scrollFactor.set();
 		add(searchBox);
 
-		searchPlaceholder = new FlxText(barX + 40, barY + 11, barW - 52, Language.getPhrase('freeplay_search_hint', 'Search songs...'), 18);
+		searchPlaceholder = new FlxText(barX + 36, barY + 11, barW - 46, Language.getPhrase('freeplay_search_hint', 'Search songs...'), 18);
 		searchPlaceholder.setFormat(Paths.font('vcr.ttf'), 18, FlxColor.WHITE, LEFT);
 		searchPlaceholder.alpha = 0.45;
 		searchPlaceholder.scrollFactor.set();
@@ -449,12 +449,12 @@ class FreeplayState extends MusicBeatState
 
 		updateSearchBar();
 
-		sortText = new FlxText(12, 98, 0, '', 16);
+		sortText = new FlxText(12, 50, 0, '', 16);
 		sortText.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		sortText.scrollFactor.set();
 		add(sortText);
 
-		favText = new FlxText(12, 116, 0, '', 16);
+		favText = new FlxText(12, 70, 0, '', 16);
 		favText.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		favText.scrollFactor.set();
 		add(favText);
@@ -1533,8 +1533,6 @@ class FreeplayState extends MusicBeatState
 			ClientPrefs.data.favorites.push(key);
 
 		ClientPrefs.saveSettings();
-		//The menus pick the favourite on their next state entry, so a new star takes effect there.
-		MusicBeatState.invalidateMenuTheme();
 		FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
 		updateSongCard();
 		updateHint();

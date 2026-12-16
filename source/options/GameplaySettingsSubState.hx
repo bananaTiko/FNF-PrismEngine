@@ -181,13 +181,6 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 		addOption(option);
 		option.onChange = onChangeScriptHotReload;
 
-		var option:Option = new Option('Favourite Songs Menu Theme',
-			'If checked, the menus play one of your starred Freeplay songs\ninstead of the usual menu track.',
-			'favsAsMenuTheme',
-			BOOL);
-		addOption(option);
-		option.onChange = onChangeFavsMenuTheme;
-
 		super();
 	}
 
@@ -196,12 +189,6 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 
 	function onChangeAutoPause()
 		FlxG.autoPause = ClientPrefs.data.autoPause;
-
-	function onChangeFavsMenuTheme()
-	{
-		//The next menu state swaps the track without restarting the one already playing.
-		MusicBeatState.invalidateMenuTheme();
-	}
 
 	function onChangeScriptHotReload()
 	{

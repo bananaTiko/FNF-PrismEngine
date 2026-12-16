@@ -18,7 +18,7 @@ bounce styles (`healthIconBounce`, `Old`/`Lerp`/`Spring` in `HealthIcon`).
 
 Landed since, from the Phoenix-Engine TODO list and the Troll/Slushi trees: the dark flixel-ui
 widget atlas (Troll, as `assets/embed/images/psych-ui/dark/` behind `backend/ui/PsychUITheme.hx`),
-the freeplay grouping option (`groupSongsBy`), favourite songs as the menu theme, a central
+the freeplay grouping option (`groupSongsBy`), a central
 `reducedMotion` switch, mouse navigation in the Credits/Achievements/Mods menus, WebM video lookup,
 `Native.getHWNDWindow()`/`getRAM()`, and `backend/DesktopFx` over the `sl-windows-api` payload that
 was already a dependency. Character Mix grouping and the chart-format converter stay open.

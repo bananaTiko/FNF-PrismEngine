@@ -43,12 +43,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `assets/embed/images/psych-ui/dark/`, and `backend/ui/PsychUITheme.hx` builds the checkbox, radio,
   stepper, dropdown, tab and box chrome from them. The `UI Theme` row in Visuals switches between
   `Dark` (the new default) and `Psych` (the old plain black boxes), and a missing image falls back
-  to the old art.
+  to the old art. The Options menus draw the dark checkbox in `CheckboxThingie` too, so the theme
+  shows up outside the editors.
 - Freeplay grouping, `Default` / `Alphabetically` / `Modpack`, saved as `groupSongsBy` and shown in
   the hint row. `G` or a click on that row cycles it; the existing sort still orders rows inside a
   group. `Character Mix` is not offered: this tree has no `characters_weeks/` data to build it from.
-- Favourite Songs as the menu theme (`favsAsMenuTheme`): the menus play a random starred song's
-  instrumental, skipping a favourite whose files are gone, and fall back to `freakyMenu`.
 - `Reduced Motion` row in Visuals and `backend/Motion`, the single switch behind camera zooms,
   screen shakes and decorative tweens. Camera shakes go through `PsychCamera.shake`, so a stage or
   a script cannot skip it.
@@ -62,8 +61,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   cutscenes now plays. hxvlc decodes all three containers.
 - Mouse navigation in the Credits, Achievements and Mods menus: wheel steps or scrolls, hovering
   moves the selection, clicking activates the same thing the accept key does.
-- Freeplay search bar, ported from Silence Engine: a centred panel with a `>` prompt and a
-  "Search songs..." hint. Click the bar or press `/` to focus, type to filter, Backspace deletes
+- Freeplay search bar, ported from Silence Engine: a top-left panel at its old spot with a `>`
+  prompt and a "Search songs..." hint. Click the bar or press `/` to focus, type to filter, Backspace deletes
   and Escape clears the query without also leaving freeplay. It matches the song name and its
   erect name; sort modes, favourites and the music player are untouched.
 - `Censor` chart event: while it is on, characters that ship `singX-censor` poses sing those
@@ -74,6 +73,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - Windows desktop effects default to off, and the UI now draws the dark widget set by default.
+- Framerate modes default to `VSync`, and the window now runs with real VSync (Project.xml), so
+  frames are paced by the monitor's blank instead of a timer alone. The refresh rate is read from
+  the display's current mode, falling back to the window mode, and `Framerate.apply()` no longer
+  re-sets the frame timer when the target rate did not change.
+- The volume box ships V-Slice's exact soundtray art and sounds: the 11 PNGs and the OGG/MP3
+  `Volup`, `Voldown` and `VolMAX` files are copied unchanged from `funkin.assets`.
 - Freeplay caches each song's key, category rank and order index, and the selected row's rating,
   instead of rebuilding them every frame and in every sort comparison.
 - `MusicBeatState` writes the fullscreen flag to save data only when it actually changes.
@@ -199,15 +204,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The pixel dialogue box no longer crashes when a line starts. The dark red lettering walked the
   group's members with a cast, which threw on a member that was null. It now colours the alphabet's
   own letters and the font text that non-Latin languages use.
-- Favourite Songs Menu Theme reaches every menu, not just the main one. The exits from a finished
-  song, a game over, the pause menu, the chart editor and the other editors all started `freakyMenu`
-  themselves, so the menus after them played the stock track. They now start the same track the
-  menus pick.
-- Starring a song in Freeplay now reaches the menu music. `ensureMenuMusic()` only started a
-  track when none was playing, so `freakyMenu` stayed until something rebuilt the music, even with
-  `Favourite Songs Menu Theme` on. It now swaps when the picked favourite changes, at the volume
-  the old track had.
-- A menu theme that cannot start now falls back to `freakyMenu` instead of stopping the boot, and a chart or a title file with no BPM keeps the last good tempo instead of dividing by a zero crochet.
+- A missing or unreadable `freakyMenu` no longer stops the boot: the menu music logs a warning and the menus stay silent. A chart or a title file with no BPM keeps the last good tempo instead of dividing by a zero crochet.
 - Changing a character mid-song left the previous one drawn on top of the new one, so Stress kept
   the old tankman visible when it swapped him for the bloody version. The swapped-out character is
   now hidden and hands its visibility to the replacement.

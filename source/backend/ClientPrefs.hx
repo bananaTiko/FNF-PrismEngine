@@ -24,7 +24,7 @@ import states.TitleState;
 	public var shaders:Bool = true;
 	public var cacheOnGPU:Bool = #if !switch false #else true #end; // GPU Caching made by Raltyro
 	public var framerate:Int = 60;
-	public var framerateMode:String = 'Limited'; // 'VSync', 'Limited' or 'Unlimited', see backend/Framerate
+	public var framerateMode:String = 'VSync'; // 'VSync', 'Limited' or 'Unlimited', see backend/Framerate
 	public var camZooms:Bool = true;
 	public var screenShake:Bool = true;
 	public var hideHud:Bool = false;
@@ -107,8 +107,6 @@ import states.TitleState;
 	// One switch for every cosmetic movement: shakes, bops, zooms and menu tweens
 	// read it through backend/Motion so a mod or a stage cannot skip one of them.
 	public var reducedMotion:Bool = false;
-	// Play a random starred freeplay song as the menu theme.
-	public var favsAsMenuTheme:Bool = false;
 	// Freeplay list grouping: 'Default' (weeks), 'Alphabetically' or 'Modpack'.
 	public var groupSongsBy:String = 'Default';
 	// Windows GDI/desktop payloads (taskbar, desktop icons, wallpaper, GDI effects).

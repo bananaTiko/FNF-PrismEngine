@@ -6,6 +6,11 @@ package backend;
  * "VSync" runs at the monitor's refresh rate, "Unlimited" removes the cap, and "Limited" uses the
  * number from the Graphics menu (30-360). The boot path in ClientPrefs and the menu's onChange both
  * go through apply(), so a saved setting and a freshly changed one behave the same way.
+ *
+ * The window is created with VSync on (see Project.xml), so frames are presented on the monitor's
+ * vertical blank instead of being paced by a timer alone. That keeps scrolling, camera moves and
+ * menu tweens smooth; the rates below keep flixel's update and draw steps matched to the chosen
+ * target on top of it.
  */
 class Framerate
 {
@@ -25,7 +30,15 @@ class Framerate
 		try
 		{
 			if(FlxG.stage != null && FlxG.stage.application != null && FlxG.stage.application.window != null)
-				rate = FlxG.stage.application.window.displayMode.refreshRate;
+			{
+				var window = FlxG.stage.application.window;
+				//The current mode of the display the window sits on is the rate the monitor
+				//really shows; window.displayMode can report 0 while the window is not fullscreen.
+				if(window.display != null && window.display.currentMode != null)
+					rate = window.display.currentMode.refreshRate;
+				if(rate <= 0)
+					rate = window.displayMode.refreshRate;
+			}
 		}
 		catch (e:Dynamic) {}
 		return rate > 0 ? rate : 60;
@@ -47,6 +60,8 @@ class Framerate
 		if(FlxG.game == null) return;
 
 		var rate:Int = target();
+		if(FlxG.updateFramerate == rate && FlxG.drawFramerate == rate) return;
+
 		// Raising the update rate before the draw rate, and lowering the draw rate before the
 		// update rate, keeps flixel's "update should not be slower than draw" warning quiet.
 		if(rate > FlxG.drawFramerate)
