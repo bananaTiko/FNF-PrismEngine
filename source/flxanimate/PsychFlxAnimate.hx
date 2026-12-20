@@ -203,6 +203,26 @@ class PsychFlxAnimate extends OriginalFlxAnimate
 		return result.set(bounds[0], bounds[1], bounds[2] - bounds[0], bounds[3] - bounds[1]);
 	}
 
+	/**
+	 * The box the current pose takes in the sprite's own coordinates: x/y is the top-left corner of the art
+	 * relative to the sprite position, not just how big it is. flxanimate draws the atlas' limbs at these
+	 * coordinates, so a sprite placed by its pose size also has to subtract x/y to put the art on target.
+	 */
+	public function getCurrentPoseBounds():FlxRect
+	{
+		if(anim == null || anim.curInstance == null || anim.curInstance.symbol == null || anim.symbolDictionary == null) return FlxRect.get();
+
+		var seenThrough:FlxMatrix = new FlxMatrix();
+		if(anim.curInstance.matrix != null) seenThrough.copyFrom(anim.curInstance.matrix);
+		seenThrough.translate(anim.curInstance.x, anim.curInstance.y);
+
+		var box:FlxRect = getTimelineBounds(anim.curInstance.symbol.name, seenThrough, anim.curFrame);
+		if(box.width < 1 || box.height < 1) return box;
+		if(flipX) box.x = -(box.x + box.width);
+		if(flipY) box.y = -(box.y + box.height);
+		return box;
+	}
+
 	var _wholeBox:FlxRect = null;
 
 	/**

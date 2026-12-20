@@ -1,6 +1,7 @@
 package states.stages;
 
 import flixel.addons.display.FlxBackdrop;
+import flixel.math.FlxRect;
 import flixel.text.FlxText;
 import flxanimate.PsychFlxAnimate;
 import flxanimate.animate.FlxKeyFrame;
@@ -506,10 +507,19 @@ class SSerafim extends BaseStage
 		// size is the origin V-Slice uses.
 		var originW:Float = 0;
 		var originH:Float = 0;
+		var localX:Float = 0;
+		var localY:Float = 0;
 		if (char.isAnimateAtlas && char.atlas != null && char.atlas.anim.curInstance != null)
 		{
-			originW = char.atlas.width;
-			originH = char.atlas.height;
+			// flxanimate keeps the atlas' own limb coordinates, so the pose can start
+			// hundreds of pixels away from the sprite origin. Measure the box of the
+			// pose that is showing and move the art's own top-left corner too; only
+			// using its width/height leaves the character offset from its stage spot.
+			var pose:FlxRect = char.atlas.getCurrentPoseBounds();
+			originW = pose.width;
+			originH = pose.height;
+			localX = pose.x;
+			localY = pose.y;
 			if (originW < 1 || originH < 1)
 			{
 				var measured:Array<Float> = measurePose(char);
@@ -557,8 +567,10 @@ class SSerafim extends BaseStage
 		var offsetY:Float = (offset != null) ? offset[1] : 0;
 
 		// V-Slice's Stage.hx + BaseCharacter.setScale: the pose's bottom-centre sits on
-		// the stage position, and the character's own offsets are added on top.
-		char.setPosition(feetX - groupX - originW * 0.5 + offsetX, feetY - groupY - originH + offsetY);
+		// the stage position, and the character's own offsets are added on top. Subtract
+		// the pose's local top-left corner so the visible art, not the empty space
+		// before it, is what lands on the stage position.
+		char.setPosition(feetX - groupX - originW * 0.5 - localX + offsetX, feetY - groupY - originH - localY + offsetY);
 	}
 
 	/**
@@ -827,9 +839,6 @@ class SSerafim extends BaseStage
 					chaewon.visible = vis[2];
 					eunchae.visible = vis[3];
 					boyfriend.visible = vis[4];
-					// Members that only got their first pose after this event can finally be
-					// measured; re-placing is cheap and keeps everyone's feet on the floor.
-					placeBand();
 				}
 
 			case 'sserafimSing':
