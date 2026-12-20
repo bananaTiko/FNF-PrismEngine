@@ -66,13 +66,24 @@ class SSerafim extends BaseStage
 		'sserafim-gf' => [0, 0]
 	];
 
+	// The five members with a lip-sync sprite in V-Slice. Girlfriend has none: her
+	// script leaves her drawn mouth alone, so she keeps it.
 	static final LIP_ATLAS:Map<String, String> = [
 		'sserafim-yunjin' => 'sserafim/sserafim-lipsync-yunjin',
 		'sserafim-kazuha' => 'sserafim/sserafim-lipsync',
 		'sserafim-chaewon' => 'sserafim/sserafim-lipsync',
 		'sserafim-eunchae' => 'sserafim/sserafim-lipsync',
-		'sserafim-sakura' => 'sserafim/sserafim-lipsync',
-		'sserafim-gf' => 'sserafim/sserafim-lipsync'
+		'sserafim-sakura' => 'sserafim/sserafim-lipsync'
+	];
+
+	// The mouth symbol each V-Slice character script puts its lip sync on. It matters for
+	// Sakura: her atlas also has BF's drawn mouth (`mouth smile`), which must not get one.
+	static final LIP_KEYWORDS:Map<String, String> = [
+		'sserafim-yunjin' => 'mouth yunjin',
+		'sserafim-kazuha' => 'mouth default',
+		'sserafim-chaewon' => 'mouth default',
+		'sserafim-eunchae' => 'mouth default',
+		'sserafim-sakura' => 'mouth edit'
 	];
 
 	// The per-animation offsets V-Slice's character scripts apply to the mouth sprite.
@@ -293,17 +304,10 @@ class SSerafim extends BaseStage
 		{
 			if (char == null) continue;
 			char.skipSing = true; // clear until an sserafimSing event says otherwise
-
-			// V-Slice replaces these characters' drawn mouths with the animated lip-sync
-			// sprite. The mouth symbols stay (that's what the sprite is drawn on), only the
-			// drawing inside them goes.
-			hideMouthArt(char);
 		}
 
-		// placeBand() places each member by measuring the pose it is currently drawing, so
-		// everybody needs a pose first. Chaewon and Eunchae are only ever animated by their
-		// show events, so they had no pose at all here, failed the measurement and stayed at
-		// their constructor position, far off the diner floor.
+		// Everybody needs a pose before placeBand() reads their atlas. Chaewon and Eunchae
+		// are only ever animated by their show events, so they need one put on now.
 		for (char in band)
 		{
 			if (char == null || char.getAnimationName() != null) continue;
@@ -363,38 +367,15 @@ class SSerafim extends BaseStage
 		if (retryResume) resumeAfterRetry();
 	}
 
-	/**
-	 * Takes the drawn mouth out of a character's atlas. The `mouth` symbols keep their place in the
-	 * poses, so only the art inside them is hidden and the lip-sync sprite shows through instead.
-	 */
-	function hideMouthArt(char:Character):Void
-	{
-		if (char == null || char.atlas == null || char.atlas.anim == null || char.atlas.anim.symbolDictionary == null) return;
-
-		for (name => symbol in char.atlas.anim.symbolDictionary)
-		{
-			if (symbol == null || symbol.timeline == null || name.indexOf('mouth') < 0) continue;
-
-			for (layer in symbol.timeline.getList())
-			{
-				@:privateAccess
-				for (frame in layer._keyframes)
-				{
-					if (frame == null) continue;
-					for (element in frame.getList())
-						if (element != null && element.symbol == null) element.visible = false; //the drawing, not the mouths put on it
-				}
-			}
-		}
-	}
-
 	function createLipSyncs():Void
 	{
 		for (i in 0...band.length)
 		{
 			var char:Character = band[i];
 			if (char == null) continue;
-			// The player is BF, who has his own mouth art and no SSERAFIM lip-sync atlas.
+			// V-Slice leaves each member's drawn mouth in the pose and draws the lip-sync mouth
+			// on top of its `mouth ...` symbol. Only members with a lip-sync atlas get a sprite;
+			// Girlfriend has none, so her drawn mouth stays visible as it is.
 			var id:String = char.curCharacter;
 			if (!LIP_OFFSETS.exists(id) || char.atlas == null) continue;
 
@@ -405,14 +386,15 @@ class SSerafim extends BaseStage
 				var lip:SserafimLipSync = new SserafimLipSync(char, LIP_ATLAS.get(id), LIP_OFFSETS.get(id),
 					id == 'sserafim-chaewon' ? 0.5 : 1.0, id == 'sserafim-kazuha' || id == 'sserafim-sakura');
 
-				// V-Slice doesn't draw the mouths itself: it puts them on the atlas' mouth
-				// symbols, which is where the pose that's showing has the face. The mouths
-				// aren't added to the stage, the characters' atlases draw them.
+				// V-Slice doesn't draw the mouths itself: it puts them on the mouth symbol its
+				// character script names, which is where the pose that's showing has the face.
+				// The mouths aren't added to the stage, the characters' atlases draw them.
 				var atlas:PsychFlxAnimate = cast char.atlas;
-				var frames:Array<FlxKeyFrame> = atlas.getFramesWithKeyword('mouth');
+				var keyword:String = LIP_KEYWORDS.exists(id) ? LIP_KEYWORDS.get(id) : 'mouth';
+				var frames:Array<FlxKeyFrame> = atlas.getFramesWithKeyword(keyword);
 				if (frames.length < 1)
 				{
-					FlxG.log.warn('Spaghetti: ${char.curCharacter} has no mouth symbol to put its lip sync on');
+					FlxG.log.warn('Spaghetti: ${char.curCharacter} has no $keyword symbol to put its lip sync on');
 					continue;
 				}
 				atlas.addPlacedSprite(frames, lip);
@@ -495,6 +477,7 @@ class SSerafim extends BaseStage
 
 	function placeBand():Void
 	{
+		// V-Slice's stage json positions, in band order (bf is Sakura's atlas, which has BF in it).
 		var feet:Array<Array<Float>> = [[-621, 154], [70, 470], [687, 98], [770, 675], [1530, 970], [938.5, 392]];
 		for (i in 0...band.length)
 			if (band[i] != null) placeCharacter(band[i], feet[i][0], feet[i][1]);
@@ -502,24 +485,21 @@ class SSerafim extends BaseStage
 
 	function placeCharacter(char:Character, feetX:Float, feetY:Float):Void
 	{
-		// The band is Animate atlases, but the player is a normal Sparrow character
-		// (BF), which has no atlas to measure: its current frame is the pose, and its
-		// size is the origin V-Slice uses.
 		var originW:Float = 0;
 		var originH:Float = 0;
 		var localX:Float = 0;
 		var localY:Float = 0;
 		if (char.isAnimateAtlas && char.atlas != null && char.atlas.anim.curInstance != null)
 		{
-			// flxanimate keeps the atlas' own limb coordinates, so the pose can start
-			// hundreds of pixels away from the sprite origin. Measure the box of the
-			// pose that is showing and move the art's own top-left corner too; only
-			// using its width/height leaves the character offset from its stage spot.
-			var pose:FlxRect = char.atlas.getCurrentPoseBounds();
-			originW = pose.width;
-			originH = pose.height;
-			localX = pose.x;
-			localY = pose.y;
+			// V-Slice's characterOrigin is the box of the atlas' whole main timeline, not of the
+			// pose that is showing. The box is in the coordinates of the symbol being drawn, so
+			// the art's own top-left corner is subtracted along with it: flxanimate keeps the
+			// atlas' limb coordinates, where the art sits far from the sprite position.
+			var box:FlxRect = char.atlas.getStageOriginBox();
+			originW = box.width;
+			originH = box.height;
+			localX = box.x;
+			localY = box.y;
 			if (originW < 1 || originH < 1)
 			{
 				var measured:Array<Float> = measurePose(char);
@@ -527,11 +507,14 @@ class SSerafim extends BaseStage
 				{
 					originW = measured[0];
 					originH = measured[1];
+					localX = 0;
+					localY = 0;
 				}
 			}
 		}
 		else
 		{
+			// A drawn (Sparrow) character: its current frame is the pose and its size is the origin.
 			originW = char.width;
 			originH = char.height;
 		}
@@ -562,15 +545,24 @@ class SSerafim extends BaseStage
 			groupY = game.gfGroup.y;
 		}
 
+		// A flipped atlas draws its art mirrored around the sprite position, so the origin
+		// box lies on the other side of it.
+		if (char.isAnimateAtlas && char.flipX) localX = -(localX + originW);
+
 		var offset:Array<Float> = CHAR_OFFSETS.get(char.curCharacter);
 		var offsetX:Float = (offset != null) ? offset[0] : 0;
 		var offsetY:Float = (offset != null) ? offset[1] : 0;
 
-		// V-Slice's Stage.hx + BaseCharacter.setScale: the pose's bottom-centre sits on
-		// the stage position, and the character's own offsets are added on top. Subtract
-		// the pose's local top-left corner so the visible art, not the empty space
-		// before it, is what lands on the stage position.
-		char.setPosition(feetX - groupX - originW * 0.5 - localX + offsetX, feetY - groupY - originH - localY + offsetY);
+		// V-Slice adds a character's `offsets` in its draw code (Bopper.getScreenPosition), and
+		// the three characters Stage.addCharacter places (dad, boyfriend, GF) get them a second
+		// time in BaseCharacter.setScale. The stage script places Yunjin, Chaewon and Eunchae
+		// itself with setPosition, so they only get the draw's share. Kazuha's [0, 200] is the
+		// one this visibly matters for: twice puts her boots level with Eunchae, as in the game.
+		var offsetTimes:Int = (char == boyfriend || char == dad || char == gf) ? 2 : 1;
+		var shiftX:Float = offsetX * offsetTimes;
+		var shiftY:Float = offsetY * offsetTimes;
+
+		char.setPosition(feetX - groupX - originW * 0.5 - localX + shiftX, feetY - groupY - originH - localY + shiftY);
 	}
 
 	/**
@@ -823,11 +815,13 @@ class SSerafim extends BaseStage
 		switch (eventName)
 		{
 			case 'SSerafim Icon':
-				var id:String = value2;
-				if (id != null && id.length > 0 && game.iconP2 != null)
+				// V-Slice's events use value1 '1' for the opponent icon and '0' for the player's.
+				// The player's icon turns to gf near the end of the song and back to bf after.
+				var icon = (value1 != null && value1.trim() == '0') ? game.iconP1 : game.iconP2;
+				if (value2 != null && value2.length > 0 && icon != null)
 				{
-					game.iconP2.changeIcon(id);
-					game.iconP2.visible = true;
+					icon.changeIcon(value2);
+					icon.visible = true;
 				}
 
 			case 'sserafimShow':

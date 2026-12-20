@@ -235,6 +235,74 @@ class PsychFlxAnimate extends OriginalFlxAnimate
 		return _wholeBox;
 	}
 
+	/**
+	 * The box V-Slice uses as a character's origin (`characterOrigin`: half the width, the full height), in the
+	 * coordinates of the symbol the sprite is drawing. V-Slice always measures the atlas' whole main timeline,
+	 * so an animation played from one of the atlas' own symbols (Kazuha's and Sakura's `idle`) sees that same box
+	 * moved by wherever the main timeline puts the symbol.
+	 */
+	public function getStageOriginBox():FlxRect
+	{
+		var result:FlxRect = FlxRect.get();
+		if(anim == null || anim.stageInstance == null || anim.stageInstance.symbol == null || anim.symbolDictionary == null || frames == null) return result;
+
+		var mainName:String = anim.stageInstance.symbol.name;
+		var whole:FlxRect = getWholeBox();
+		if(whole.width < 1 || whole.height < 1) return result;
+		result.copyFrom(whole);
+
+		var drawnName:String = (anim.curInstance != null && anim.curInstance.symbol != null) ? anim.curInstance.symbol.name : mainName;
+		if(drawnName == mainName) return result;
+
+		var placement:FlxMatrix = symbolPlacement(mainName, drawnName);
+		if(placement == null) return getTimelineBounds(drawnName);
+		var inverse:FlxMatrix = new FlxMatrix();
+		inverse.copyFrom(placement);
+		if(inverse.a * inverse.d - inverse.b * inverse.c == 0) return getTimelineBounds(drawnName);
+		inverse.invert();
+
+		var corners:Array<Array<Float>> = [[result.x, result.y], [result.x + result.width, result.y], [result.x, result.y + result.height], [result.x + result.width, result.y + result.height]];
+		var minX:Float = Math.POSITIVE_INFINITY;
+		var minY:Float = Math.POSITIVE_INFINITY;
+		var maxX:Float = Math.NEGATIVE_INFINITY;
+		var maxY:Float = Math.NEGATIVE_INFINITY;
+		for(corner in corners)
+		{
+			var x:Float = inverse.a * corner[0] + inverse.c * corner[1] + inverse.tx;
+			var y:Float = inverse.b * corner[0] + inverse.d * corner[1] + inverse.ty;
+			if(x < minX) minX = x;
+			if(y < minY) minY = y;
+			if(x > maxX) maxX = x;
+			if(y > maxY) maxY = y;
+		}
+		return result.set(minX, minY, maxX - minX, maxY - minY);
+	}
+
+	// Where the main timeline puts one of the atlas' symbols: the matrix of the first element that shows it.
+	function symbolPlacement(mainName:String, symbolName:String):FlxMatrix
+	{
+		var main:FlxSymbol = anim.symbolDictionary.get(mainName);
+		if(main == null || main.timeline == null) return null;
+
+		for(layer in main.timeline.getList())
+		{
+			if(layer == null) continue;
+			@:privateAccess
+			for(keyFrame in layer._keyframes)
+			{
+				if(keyFrame == null) continue;
+				for(element in keyFrame.getList())
+				{
+					if(element == null || element.symbol == null || element.symbol.name != symbolName) continue;
+					var result:FlxMatrix = new FlxMatrix();
+					if(element.matrix != null) result.copyFrom(element.matrix);
+					return result;
+				}
+			}
+		}
+		return null;
+	}
+
 	// Adds what a symbol shows on one of its frames to the bounds, seen through a matrix
 	function addFrameBounds(symbolName:String, frame:Int, matrix:FlxMatrix, bounds:Array<Float>, depth:Int):Void
 	{

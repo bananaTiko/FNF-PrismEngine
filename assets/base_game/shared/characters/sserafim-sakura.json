@@ -323,7 +323,7 @@
 	"image": "characters/sserafim-sakura",
 	"scale": 1,
 	"sing_duration": 4,
-	"healthicon": "sserafim-sakura",
+	"healthicon": "bf",
 	"position": [
 		0,
 		0
@@ -332,7 +332,7 @@
 		0,
 		0
 	],
-	"flip_x": true,
+	"flip_x": false,
 	"no_antialiasing": false,
 	"healthbar_colors": [
 		249,
