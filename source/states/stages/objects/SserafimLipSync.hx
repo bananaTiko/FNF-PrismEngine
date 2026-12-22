@@ -35,8 +35,16 @@ class SserafimLipSync extends FlxAtlasSprite
 		if (anim == posedFor) return;
 		posedFor = anim;
 
-		// Miss poses fall back to the idle numbers, like the character script's own switch does.
-		var lip:Array<Float> = (anim != null && offsets.exists(anim)) ? offsets.get(anim) : offsets.get('idle');
+		// V-Slice applies an offset when the animation name is in its map; misses use the
+		// same numbers as their hit pose (`singUPmiss` -> `singUP`), and anything else
+		// falls back to the idle numbers.
+		var lip:Array<Float> = null;
+		if (anim != null)
+		{
+			if (offsets.exists(anim)) lip = offsets.get(anim);
+			else if (anim.indexOf('miss') >= 0) lip = offsets.get(StringTools.replace(anim, 'miss', ''));
+		}
+		if (lip == null) lip = offsets.get('idle');
 		if (lip == null || lip.length < 3) return;
 
 		// V-Slice puts these on the sprite's offset, not its position: the sprite is drawn

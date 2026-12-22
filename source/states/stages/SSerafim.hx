@@ -86,15 +86,15 @@ class SSerafim extends BaseStage
 		'sserafim-sakura' => 'mouth edit'
 	];
 
-	// The per-animation offsets V-Slice's character scripts apply to the mouth sprite.
-	// The atlas itself places the mouth, on the "mouth" symbol each pose nests (see
-	// objects.SpriteElement), so these are only the nudge from there and the angle on top.
+	// The per-animation offsets V-Slice's character scripts apply to the mouth sprite
+	// (LIP_SYNC_OFFSETS in sserafim-*.hxc). The keys are the animation names the stage
+	// plays; SserafimLipSync also tries the name without "miss" before falling back.
 	static final LIP_OFFSETS:Map<String, Map<String, Array<Float>>> = [
-		'sserafim-yunjin' => ['idle' => [8, 6, 23], 'up' => [6, 8, 22], 'right' => [6, 8, 23], 'down' => [8, 6, 23], 'left' => [6, 8, 23]],
-		'sserafim-chaewon' => ['idle' => [41, 3, -166], 'up' => [38, 0, -168], 'right' => [39, 1, -165], 'down' => [41, 3, -167], 'left' => [40, 2, -165]],
-		'sserafim-eunchae' => ['idle' => [43, 6, -168], 'up' => [45, 10, -166], 'right' => [42, 5, -166], 'down' => [41, 3, -168], 'left' => [43, 6, -169]],
-		'sserafim-kazuha' => ['idle' => [5, 4, -13], 'up' => [7, 2, -14], 'right' => [7, 2, -13], 'down' => [4, 6, -12], 'left' => [5, 4, -14]],
-		'sserafim-sakura' => ['idle' => [7, 2, -14], 'up' => [8, 1, -15], 'right' => [7, 2, -15], 'down' => [6, 3, -15], 'left' => [7, 2, -14], 'singUP-joint' => [10, -1, -14],
+		'sserafim-yunjin' => ['idle' => [8, 6, 23], 'singUP' => [6, 8, 22], 'singRIGHT' => [6, 8, 23], 'singDOWN' => [8, 6, 23], 'singLEFT' => [6, 8, 23]],
+		'sserafim-chaewon' => ['idle' => [41, 3, -166], 'singUP' => [38, 0, -168], 'singRIGHT' => [39, 1, -165], 'singDOWN' => [41, 3, -167], 'singLEFT' => [40, 2, -165]],
+		'sserafim-eunchae' => ['idle' => [43, 6, -168], 'singUP' => [45, 10, -166], 'singRIGHT' => [42, 5, -166], 'singDOWN' => [41, 3, -168], 'singLEFT' => [43, 6, -169]],
+		'sserafim-kazuha' => ['idle' => [5, 4, -13], 'singUP' => [7, 2, -14], 'singRIGHT' => [7, 2, -13], 'singDOWN' => [4, 6, -12], 'singLEFT' => [5, 4, -14]],
+		'sserafim-sakura' => ['idle' => [7, 2, -14], 'singUP' => [8, 1, -15], 'singRIGHT' => [7, 2, -15], 'singDOWN' => [6, 3, -15], 'singLEFT' => [7, 2, -14], 'singUP-joint' => [10, -1, -14],
 			'singRIGHT-joint' => [6, 3, -15], 'singDOWN-joint' => [5, 5, -15], 'singLEFT-joint' => [7, 2, -16]]
 	];
 
@@ -104,7 +104,10 @@ class SSerafim extends BaseStage
 
 	var strumsHidden:Bool = false;
 	var yunjinDancing:Bool = false;
+	var kickedFinal:Bool = false;
+	var gfBeautiful:Bool = false;
 	var ended:Bool = false;
+	var endCardsDone:Bool = false;
 
 	// Intro cutscene (V-Slice's "LSFM intro"): BF and GF at the counter before the
 	// forklift comes through the window. If the atlases can't load it falls back
@@ -234,6 +237,11 @@ class SSerafim extends BaseStage
 		// cutscene every time; a retry resumes from the wrecked diner either way.
 		retryResume = PlayState.retrying;
 		if (isStoryMode && !seenCutscene && !retryResume) setStartCallback(startIntroCutscene);
+
+		// The song audio ends before the nine-second "SEE YOU" sequence is over, so the
+		// stage holds the normal end of the song until the cards have played (like V-Slice,
+		// which only ends the song from endStuff).
+		setEndCallback(endSongHook);
 	}
 
 	function makeDust(image:String, x:Float, y:Float, scroll:Float, scale:Float, alpha:Float, velX:Float, color:Int):FlxBackdrop
@@ -298,6 +306,9 @@ class SSerafim extends BaseStage
 		dad.visible = false;
 		gf.visible = false;
 		if (game.iconP2 != null) game.iconP2.visible = false;
+		// V-Slice removes the combo popups for this song entirely; they would draw over the
+		// intro and the cutscene.
+		if (game.comboGroup != null) game.comboGroup.visible = false;
 
 		band = [yunjin, dad, chaewon, eunchae, boyfriend, gf];
 		for (char in band)
@@ -437,6 +448,9 @@ class SSerafim extends BaseStage
 			if (kindAnim == null && !singFlags[i]) continue;
 
 			var anim:String = (kindAnim != null) ? kindAnim : base;
+			// V-Slice's GF character appends `-beautiful` to every animation while the
+			// sserafimBeautiful event is on (dance poses included, through idleSuffix).
+			if (char == gf && gfBeautiful && char.hasAnimation(anim + '-beautiful')) anim += '-beautiful';
 			if (!char.hasAnimation(anim)) continue;
 			if (!miss && char.specialAnim && !char.isAnimationFinished()) continue;
 
@@ -619,11 +633,14 @@ class SSerafim extends BaseStage
 		hideOpponentStrums();
 	}
 
-	/** Whether the character is free to bop, i.e. is not holding a sing pose. */
+	/** Whether the character is free to bop, i.e. is not holding a sing or kick pose. */
 	function canDance(char:Character):Bool
 	{
 		var anim:String = char.getAnimationName();
-		return anim == null || !anim.startsWith('sing');
+		if (anim == null) return true;
+		if (anim.startsWith('sing')) return false;
+		if (anim.startsWith('kick') && !char.isAnimationFinished()) return false;
+		return true;
 	}
 
 	override function beatHit()
@@ -677,6 +694,7 @@ class SSerafim extends BaseStage
 		{
 			yunjin.playAnim('kick2', true);
 			yunjinDancing = true;
+			kickedFinal = true;
 			FlxG.sound.play(Paths.sound('sserafim/door-kick-2'));
 			// V-Slice swaps the crash stand-ins for the real girlfriend when the door goes.
 			if (cutsceneGf != null)
@@ -691,7 +709,8 @@ class SSerafim extends BaseStage
 			}
 			gf.visible = true;
 			if (game.iconP2 != null) game.iconP2.visible = true;
-			// The door is part of her animation at first, so only show it afterwards.
+			// The door is part of her animation at first, so only show it afterwards. update()
+			// shows it on frame 23; the timer is a fallback when the frame can't be read.
 			new FlxTimer().start(23 / 24, function(tmr:FlxTimer) truckDoor.visible = true);
 			// The dust starts settling as soon as she kicks the door off its hinges.
 			startClear();
@@ -806,8 +825,35 @@ class SSerafim extends BaseStage
 		});
 
 		new FlxTimer().start(9, function(tmr:FlxTimer) {
+			endCardsDone = true;
 			game.endSong();
 		});
+	}
+
+	/** Lets the song end on its own only once the "SEE YOU" cards are done. */
+	function endSongHook():Void
+	{
+		if (ended && !endCardsDone) return;
+		endSong();
+	}
+
+	/** V-Slice shows the static truck door when Yunjin's kick2 reaches frame 23. */
+	function updateKickDoor():Void
+	{
+		if (truckDoor == null || truckDoor.visible || !kickedFinal || yunjin == null) return;
+		if (yunjin.getAnimationName() != 'kick2') return;
+		var frame:Int = 0;
+		try
+		{
+			if (yunjin.atlas != null && yunjin.atlas.anim != null && yunjin.atlas.anim.curInstance != null && yunjin.atlas.anim.curInstance.symbol != null)
+			{
+				// The frame the atlas is actually drawing lives on the symbol instance.
+				var drawn:Dynamic = Reflect.field(yunjin.atlas.anim.curInstance.symbol, '_curFrame');
+				frame = (drawn != null) ? Std.int(drawn) : Std.int(yunjin.atlas.anim.curFrame);
+			}
+		}
+		catch (e:Dynamic) { frame = 0; }
+		if (frame >= 23) truckDoor.visible = true;
 	}
 
 	override function eventCalled(eventName:String, value1:String, value2:String, flValue1:Null<Float>, flValue2:Null<Float>, strumTime:Float)
@@ -884,9 +930,10 @@ class SSerafim extends BaseStage
 				}
 
 			case 'sserafimBeautiful':
+				gfBeautiful = (value1 != null && value1.trim().toLowerCase() == 'true');
 				if (gf != null)
 				{
-					gf.idleSuffix = (value1 != null && value1.trim().toLowerCase() == 'true') ? '-beautiful' : '';
+					gf.idleSuffix = gfBeautiful ? '-beautiful' : '';
 					gf.dance();
 				}
 
@@ -1096,12 +1143,18 @@ class SSerafim extends BaseStage
 		applySinging();
 
 		lightsEnabled = false;
+		gfBeautiful = false;
+		if (gf != null) gf.idleSuffix = '';
 		backLightColor.alpha = 0;
 		backLightWhite.alpha = 0;
 		truckLight1.alpha = 0;
 		truckLight2.alpha = 0;
 		characterShader.darkenAmount = 0;
 		stageShader.darkenAmount = 0;
+		characterShader.pulseLightStrength = 0;
+		stageShader.pulseLightStrength = 0;
+		characterShader.truckLightStrength = 0;
+		stageShader.truckLightStrength = 0;
 
 		if (game.iconP2 != null) game.iconP2.visible = false;
 		if (game.camHUD != null) game.camHUD.visible = true;
@@ -1359,6 +1412,7 @@ class SSerafim extends BaseStage
 		if (game == null || game.controls == null) return;
 
 		updateShaderAttach();
+		updateKickDoor();
 
 		if (perspectiveFloor != null && camGame != null) perspectiveFloor.updateSkew(camGame);
 
