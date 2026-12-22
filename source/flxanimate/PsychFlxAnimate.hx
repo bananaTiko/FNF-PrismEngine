@@ -34,6 +34,7 @@ class PsychFlxAnimate extends OriginalFlxAnimate
 		}
 
 		var animJson:AnimAtlas = null;
+		var parsedAnim:Dynamic = null;
 		if(myJson is String)
 		{
 			// The parameter is Dynamic, and a String method called on a Dynamic value has no
@@ -46,9 +47,11 @@ class PsychFlxAnimate extends OriginalFlxAnimate
 			trimmed = trimmed.substr(trimmed.length - 5).toLowerCase();
 
 			if(trimmed == '.json') animText = File.getContent(animText); //is a path
-			animJson = cast haxe.Json.parse(_removeBOM(animText));
+			parsedAnim = haxe.Json.parse(_removeBOM(animText));
 		}
-		else animJson = cast myJson;
+		else parsedAnim = myJson;
+		fixSymbolElements(parsedAnim);
+		animJson = cast parsedAnim;
 
 		var isXml:Null<Bool> = null;
 		var myData:Dynamic = pathOrStr;
@@ -127,6 +130,79 @@ class PsychFlxAnimate extends OriginalFlxAnimate
 	{
 		if (str.charCodeAt(0) == 0xFEFF) str = str.substr(1); //myData = myData.substr(2);
 		return str;
+	}
+
+	/**
+	 * flxanimate 4.0.0's `FlxElement.fromJSON` reads `SI.bitmap.POS` and `SI.bitmap.N` for
+	 * every symbol instance, and its newer loader also checks `SI.ASI`. Adobe Animate's
+	 * atlas format (the one V-Slice and P-Slice ship) has no such fields on a symbol
+	 * instance: on C++ the read of `.POS` on the missing `bitmap` throws "Null Object
+	 * Reference" and the whole atlas stops loading. Give symbol instances those empty
+	 * values, so a symbol element is just a symbol with no bitmap of its own.
+	 */
+	static function fixSymbolElements(anim:Dynamic):Void
+	{
+		if(anim == null) return;
+
+		var an:Dynamic = Reflect.field(anim, 'AN');
+		if(an != null)
+		{
+			fixAtlasElement(Reflect.field(an, 'STI'));
+			fixAtlasTimeline(Reflect.field(an, 'TL'));
+		}
+
+		var sd:Dynamic = Reflect.field(anim, 'SD');
+		if(sd == null) return;
+		var list:Dynamic = Reflect.field(sd, 'S');
+		if(list == null || !Std.isOfType(list, Array)) return;
+		for (symbol in (cast list : Array<Dynamic>))
+		{
+			if(symbol == null) continue;
+			fixAtlasTimeline(Reflect.field(symbol, 'TL'));
+		}
+	}
+
+	static function fixAtlasTimeline(timeline:Dynamic):Void
+	{
+		if(timeline == null) return;
+		var layers:Dynamic = Reflect.field(timeline, 'L');
+		if(layers == null || !Std.isOfType(layers, Array)) return;
+		for (layer in (cast layers : Array<Dynamic>))
+		{
+			if(layer == null) continue;
+			var frames:Dynamic = Reflect.field(layer, 'FR');
+			if(frames == null || !Std.isOfType(frames, Array)) continue;
+			for (frame in (cast frames : Array<Dynamic>))
+			{
+				if(frame == null) continue;
+				var elements:Dynamic = Reflect.field(frame, 'E');
+				if(elements == null || !Std.isOfType(elements, Array)) continue;
+				for (element in (cast elements : Array<Dynamic>))
+					fixAtlasElement(element);
+			}
+		}
+	}
+
+	static function fixAtlasElement(element:Dynamic):Void
+	{
+		if(element == null) return;
+		var si:Dynamic = Reflect.field(element, 'SI');
+		if(si == null) return;
+
+		var bitmap:Dynamic = Reflect.field(si, 'bitmap');
+		if(bitmap == null)
+		{
+			bitmap = {N: null, POS: {x: 0.0, y: 0.0}};
+			Reflect.setField(si, 'bitmap', bitmap);
+		}
+		else
+		{
+			if(Reflect.field(bitmap, 'N') == null) Reflect.setField(bitmap, 'N', null);
+			if(Reflect.field(bitmap, 'POS') == null) Reflect.setField(bitmap, 'POS', {x: 0.0, y: 0.0});
+		}
+		if(Reflect.field(si, 'ASI') == null) Reflect.setField(si, 'ASI', {});
+		if(Reflect.field(si, 'IN') == null) Reflect.setField(si, 'IN', '');
+		if(Reflect.field(si, 'TRP') == null) Reflect.setField(si, 'TRP', {x: 0.0, y: 0.0});
 	}
 
 	public function pauseAnimation()
