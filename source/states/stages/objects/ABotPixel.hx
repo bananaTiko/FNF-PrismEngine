@@ -1,10 +1,6 @@
 package states.stages.objects;
 
-
-#if funkin.vis
-import funkin.vis.dsp.SpectralAnalyzer;
-import funkin.vis.dsp.Bar;
-#end
+import objects.visualizers.SpectrumSource;
 
 class ABotPixel extends FlxSpriteGroup
 {
@@ -19,25 +15,21 @@ class ABotPixel extends FlxSpriteGroup
 	public var speakerTop:FlxSprite;
 	public var speaker:FlxSprite;
 
-	#if funkin.vis
-	var analyzer:SpectralAnalyzer;
-	#end
+	var spectrum:SpectrumSource;
 	var volumes:Array<Float> = [];
 
 	public var snd(default, set):FlxSound;
 	function set_snd(changed:FlxSound)
 	{
 		snd = changed;
-		#if funkin.vis
-		analyzerSource = null; //a new track means a new channel
-		refreshAnalyzer();
-		#end
+		if(spectrum != null) spectrum.sound = changed;
 		return snd;
 	}
 
 	public function new(x:Float = 0, y:Float = 0)
 	{
 		super(x, y);
+		spectrum = new SpectrumSource(null, 7, 0.35);
 
 		speakerTop = new FlxSprite(-65, -10);
 		speakerTop.frames = Paths.getSparrowAtlas('abot/pixel/aBotPixelSpeaker');
@@ -100,14 +92,8 @@ class ABotPixel extends FlxSpriteGroup
 		add(temp);
 		return temp;
 	}
-	#if funkin.vis
-	var levels:Array<Bar>;
 	var levelMax:Int = 0;
 	var lastBopBeat:Int = -1;
-	// The audio source the current analyzer was built from. Flixel drops the channel on pause, seek and
-	// track changes and disposes its source with it, so an analyzer kept across that reads silence and
-	// the bars freeze. Tracking the source lets us rebuild against the live one instead.
-	var analyzerSource:Dynamic;
 	override function update(elapsed:Float):Void
 	{
 		super.update(elapsed);
@@ -121,15 +107,14 @@ class ABotPixel extends FlxSpriteGroup
 			if(beat >= 0) beatHit();
 		}
 
-		refreshAnalyzer();
-		if(analyzer == null) return;
+		if(spectrum == null) return;
 
-		levels = analyzer.getLevels(cast levels);
+		var values:Array<Float> = spectrum.update(elapsed);
 		var oldLevelMax = levelMax;
 		levelMax = 0;
-		for (i in 0...Std.int(Math.min(vizSprites.length, levels.length)))
+		for (i in 0...Std.int(Math.min(vizSprites.length, values.length)))
 		{
-			var animFrame:Int = Math.round(levels[i].value * 5);
+			var animFrame:Int = Math.round(values[i] * 5);
 			animFrame = Std.int(Math.abs(FlxMath.bound(animFrame, 0, 5) - 5)); // shitty dumbass flip, cuz dave got da shit backwards lol!
 		
 			vizSprites[i].animation.curAnim.curFrame = animFrame;
@@ -144,53 +129,17 @@ class ABotPixel extends FlxSpriteGroup
 				beatHit();
 		}
 	}
-	#end
 
 	public function beatHit()
 	{
 		speakerTop.animation.play('anim', true);
 	}
 
-	#if funkin.vis
-	/** Builds the analyzer for whatever channel the music is playing into right now. */
+	/** Rebinds the spectrum to whatever channel the music is playing into right now. */
 	public function initAnalyzer()
 	{
-		analyzerSource = null;
-		refreshAnalyzer();
+		if(spectrum != null) spectrum.reset();
 	}
-
-	/** Rebuilds the analyzer when the music's channel (and with it, its audio source) changed. */
-	function refreshAnalyzer()
-	{
-		var sound:FlxSound = snd != null ? snd : FlxG.sound.music;
-		var source:Dynamic = null;
-
-		@:privateAccess
-		{
-			if(sound != null && sound._channel != null)
-				source = sound._channel.__audioSource;
-		}
-
-		if(source == null)
-		{
-			//Paused or between songs: the old source is gone, so the old analyzer is useless
-			analyzer = null;
-			analyzerSource = null;
-			return;
-		}
-		if(analyzer != null && source == analyzerSource)
-			return;
-
-		analyzerSource = source;
-		analyzer = new SpectralAnalyzer(cast source, 7, 0.1, 40);
-
-		#if !web
-		// On native it uses FFT stuff that isn't as optimized as the direct browser stuff we use on HTML5
-		// So we want to manually change it!
-		analyzer.fftN = 256;
-		#end
-	}
-	#end
 
 	var lookingAtRight:Bool = true;
 	public function lookLeft()
