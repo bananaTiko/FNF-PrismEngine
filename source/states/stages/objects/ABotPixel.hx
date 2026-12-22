@@ -3,6 +3,7 @@ package states.stages.objects;
 
 #if funkin.vis
 import funkin.vis.dsp.SpectralAnalyzer;
+import funkin.vis.dsp.Bar;
 #end
 
 class ABotPixel extends FlxSpriteGroup
