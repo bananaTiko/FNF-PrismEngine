@@ -36,13 +36,17 @@ class PsychFlxAnimate extends OriginalFlxAnimate
 		var animJson:AnimAtlas = null;
 		if(myJson is String)
 		{
+			// The parameter is Dynamic, and a String method called on a Dynamic value has no
+			// function pointer on C++ ("Null Function Pointer"). Take the text out as a String
+			// first, then work with it.
+			var animText:String = cast myJson;
 			// The suffix has to come from the JSON itself: this used to test pathOrStr, so passing
 			// the animation JSON here read the JSON text as a file name.
-			var trimmed:String = myJson.trim();
+			var trimmed:String = animText.trim();
 			trimmed = trimmed.substr(trimmed.length - 5).toLowerCase();
 
-			if(trimmed == '.json') myJson = File.getContent(myJson); //is a path
-			animJson = cast haxe.Json.parse(_removeBOM(myJson));
+			if(trimmed == '.json') animText = File.getContent(animText); //is a path
+			animJson = cast haxe.Json.parse(_removeBOM(animText));
 		}
 		else animJson = cast myJson;
 

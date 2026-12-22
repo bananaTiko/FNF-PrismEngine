@@ -1,21 +1,18 @@
 package debug;
 
 /**
- * Opt-in script hot reloading, ported from ALE-Psych's `core/debug/HotReloading.hx`.
+ * Always-on script hot reloading, ported from ALE-Psych's `core/debug/HotReloading.hx`.
  *
  * That version watches files on a thread and resets the whole scripted state on a change. This
  * one keeps the same 100 ms mtime check, but a change rebuilds the one script that owns the
  * file: `watch()` takes the script's own rebuild callback, so the other scripts, the song and
  * its objects keep running.
  *
- * Nothing is watched until a script registers itself, and nothing fires while `enabled` is
- * false. The frame owner calls `setEnabled()` (from the `scriptHotReload` pref) and `poll()`.
+ * Nothing is watched until a script registers itself. It has no on/off switch: every frame
+ * the state that owns the song calls `poll()`.
  */
 class HotReload
 {
-	/** Off until the player turns it on; the pref is `ClientPrefs.data.scriptHotReload`. */
-	public static var enabled:Bool = false;
-
 	static inline var INTERVAL:Float = 0.1;
 
 	#if sys
@@ -51,23 +48,12 @@ class HotReload
 		#end
 	}
 
-	/** Turning it on starts from the files' current time, so the last edit before the switch is ignored. */
-	public static function setEnabled(value:Bool):Void
-	{
-		#if sys
-		if(value != enabled) rebaseline();
-		if(!value) elapsed = 0;
-		#end
-		enabled = value;
-	}
-
 	/**
 	 * Call once per frame from the state that owns the song. `elapsedSeconds` is the frame delta;
 	 * without it the class reads `FlxG.elapsed`. Paused songs and the intro countdown are skipped.
 	 */
 	public static function poll(elapsedSeconds:Float = 0):Void
 	{
-		if(!enabled) return;
 		#if sys
 		var play = PlayState.instance;
 		if(play != null && (play.paused || play.startingSong)) return;
@@ -122,15 +108,6 @@ class HotReload
 	}
 
 	#if sys
-	static function rebaseline():Void
-	{
-		for (key in entries.keys())
-		{
-			var entry:Entry = entries.get(key);
-			if(entry != null) entry.time = mtime(key);
-		}
-	}
-
 	static inline function normalise(path:String):String
 		return path.replace('\\', '/');
 

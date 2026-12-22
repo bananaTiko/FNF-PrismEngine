@@ -136,10 +136,8 @@ class MusicBeatState extends FlxState
 		var oldStep:Int = curStep;
 		timePassedOnState += elapsed;
 
-		//Script hot reloading: one watch table for every state, so menus reload too.
+		//Script hot reloading is always on: one watch table for every state, so menus reload too.
 		#if sys
-		if (debug.HotReload.enabled != ClientPrefs.data.scriptHotReload)
-			debug.HotReload.setEnabled(ClientPrefs.data.scriptHotReload);
 		debug.HotReload.poll(elapsed);
 		#end
 

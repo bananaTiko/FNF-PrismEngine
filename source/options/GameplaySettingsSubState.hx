@@ -174,13 +174,6 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			['Old', 'Lerp', 'Spring']);
 		addOption(option);
 
-		var option:Option = new Option('Script Hot Reload',
-			'If checked, saving a loaded .lua or .hx script while the game runs\nrebuilds that one script on the next frame.',
-			'scriptHotReload',
-			BOOL);
-		addOption(option);
-		option.onChange = onChangeScriptHotReload;
-
 		super();
 	}
 
@@ -190,10 +183,4 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 	function onChangeAutoPause()
 		FlxG.autoPause = ClientPrefs.data.autoPause;
 
-	function onChangeScriptHotReload()
-	{
-		#if sys
-		debug.HotReload.setEnabled(ClientPrefs.data.scriptHotReload);
-		#end
-	}
 }

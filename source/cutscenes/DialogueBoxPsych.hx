@@ -80,13 +80,15 @@ class DialogueBoxPsych extends FlxSpriteGroup
 		box.scrollFactor.set();
 		if(isPixelStyle)
 		{
-			//Week 6's dialogue asks for the pixel text box, like the original Roses scene.
+			//Week 6's pixel text box. It is the box on its own: the portraits come from the
+			//dialogue characters (senpai-pixel, pico-pixel and so on), so the box must not
+			//carry the face baked into `dialogueBox-senpaiMad`.
 			box.setPosition(-20, 45);
-			box.frames = Paths.getSparrowAtlas('weeb/pixelUI/dialogueBox-senpaiMad');
-			box.animation.addByPrefix('normalOpen', 'SENPAI ANGRY IMPACT SPEECH', 24, false);
-			box.animation.addByIndices('normal', 'SENPAI ANGRY IMPACT SPEECH instance 1', [4], '', 24);
-			box.animation.addByPrefix('angryOpen', 'SENPAI ANGRY IMPACT SPEECH', 24, false);
-			box.animation.addByIndices('angry', 'SENPAI ANGRY IMPACT SPEECH instance 1', [4], '', 24);
+			box.frames = Paths.getSparrowAtlas('weeb/pixelUI/dialogueBox-pixel');
+			box.animation.addByPrefix('normalOpen', 'Text Box Appear', 24, false);
+			box.animation.addByIndices('normal', 'Text Box Appear instance 1', [4], '', 24);
+			box.animation.addByPrefix('angryOpen', 'Text Box Appear', 24, false);
+			box.animation.addByIndices('angry', 'Text Box Appear instance 1', [4], '', 24);
 			box.antialiasing = false;
 		}
 		else
@@ -498,6 +500,16 @@ class DialogueBoxPsych extends FlxSpriteGroup
 	public static function updateBoxOffsets(box:FlxSprite) { //Had to make it static because of the editors
 		box.centerOffsets();
 		box.updateHitbox();
+
+		// `offset` is in screen pixels, and updateHitbox() sets it so a scaled sprite still
+		// sits at box.x/y. The values below are for the 0.9 speech bubble; replacing the
+		// offset on the 6x pixel box pushed it off-screen (up and to the left). Keep the
+		// offset updateHitbox() gave a scaled box and only move it a little.
+		if(box.scale.x > 1 || box.scale.y > 1) {
+			if(!box.flipX) box.offset.y += 10;
+			return;
+		}
+
 		if(box.animation.curAnim.name.startsWith('angry')) {
 			box.offset.set(50, 65);
 		} else if(box.animation.curAnim.name.startsWith('center-angry')) {
