@@ -215,11 +215,6 @@ class Main extends Sprite
 		if(fpsVar != null) {
 			fpsVar.visible = ClientPrefs.data.showFPS;
 		}
-		//Lime can finish measuring the window (DPI scale, saved size, fullscreen) after
-		//the stage first reported its size. Measure it again now and for the first few
-		//frames, otherwise the 1280x720 picture can sit in the top-left corner.
-		remeasureStage();
-		FlxG.signals.postUpdate.add(remeasureSoon);
 		#end
 
 		#if (linux || mac) // fix the app icon not showing up on the Linux Panel / Mac Dock
@@ -259,33 +254,6 @@ class Main extends Sprite
 			if (FlxG.game != null)
 			resetSpriteCache(FlxG.game);
 		});
-	}
-
-	static var remeasureFrames:Int = 0;
-
-	/**
-	 * Makes OpenFL measure the window again with the current window and DPI size and
-	 * resend the stage size to the game. Toggling the stage scale mode is the public way
-	 * to do that: OpenFL only re-measures when the mode changes.
-	 */
-	static function remeasureStage():Void
-	{
-		if (Lib.current == null || Lib.current.stage == null) return;
-		var stage = Lib.current.stage;
-		if (stage.scaleMode != StageScaleMode.NO_SCALE) return;
-
-		stage.scaleMode = StageScaleMode.EXACT_FIT;
-		stage.scaleMode = StageScaleMode.NO_SCALE;
-		stage.align = "tl";
-	}
-
-	static function remeasureSoon():Void
-	{
-		remeasureFrames++;
-		if (remeasureFrames == 2 || remeasureFrames == 10)
-			remeasureStage();
-		else if (remeasureFrames > 10)
-			FlxG.signals.postUpdate.remove(remeasureSoon);
 	}
 
 	// Colors the title bar and border from Options > Visuals. Windows only.

@@ -155,8 +155,6 @@ class CameraShake
 		var smX:Float = ignoreScaleMode ? 1 : FlxG.scaleMode.scale.x;
 		var smY:Float = ignoreScaleMode ? 1 : FlxG.scaleMode.scale.y;
 		var initialZoom:Float = cam.initialZoom;
-		var camX:Float = cam.x;
-		var camY:Float = cam.y;
 
 		zoom = cam.zoom;
 		angle = cam.angle;
@@ -165,8 +163,10 @@ class CameraShake
 		scaleX = cam.scaleX;
 		scaleY = cam.scaleY;
 
-		viewOffsetX = camX;
-		viewOffsetY = camY;
+		// The camera's own x/y is already carried by the flash sprite, which flixel puts
+		// at `x * scale + _flashOffset`. Only the shake offsets go into the matrix.
+		viewOffsetX = 0;
+		viewOffsetY = 0;
 		skewX = 0;
 		skewY = 0;
 
@@ -259,20 +259,20 @@ class CameraShake
 		mat.scale(scaleX, scaleY);
 		mat.rotate(angle * (Math.PI / 180));
 		matrixSkew(mat, skewX, skewY);
-		mat.translate(aW, aH);
+		// flixel aligns the canvas with `_scrollRect` at -0.5 * width * initialZoom and the
+		// flash sprite at +0.5 * width * smX * initialZoom, so the matching matrix anchor is
+		// scaled by initialZoom too.
+		mat.translate(aW * initialZoom, aH * initialZoom);
 		mat.translate(viewOffsetX, viewOffsetY);
 		mat.scale(smX, smY);
 
 		cam.canvas.transform.matrix = mat;
 
+		// The matrix carries the angle around the anchor now, so keep flixel's flash sprite
+		// rotation at zero. Do not move the flash sprite or rewrite `_flashOffset`: zeroing
+		// its x/y shifts the whole picture off its place (the top-left corner at 1280x720
+		// and on scaled windows), and a changed offset also breaks the scroll clip.
 		cam.flashSprite.rotation = 0;
-		cam.flashSprite.x = 0;
-		cam.flashSprite.y = 0;
-
-		// flixel puts the flash sprite back from the camera x every frame, so cancel it here
-		// and let the matrix above carry the offset.
-		cam._flashOffset.x = (width * 0.5) * smX * initialZoom - (camX * smX);
-		cam._flashOffset.y = (height * 0.5) * smY * initialZoom - (camY * smY);
 
 		lastScrollOffsetX = scrollOffsetX;
 		lastScrollOffsetY = scrollOffsetY;
