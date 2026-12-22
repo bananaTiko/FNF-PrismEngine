@@ -555,8 +555,27 @@ class Character extends FlxSprite
 		}
 		else
 		{
-			atlas.anim.play(AnimName, Force, Reversed, Frame);
-			atlas.update(0);
+			// A missing or half-loaded atlas (for example when its Animation.json could not
+			// be read) leaves `anim.metadata` null, and FlxAnim.play dereferences it. Skip
+			// the pose instead of taking the whole song down, and hide the broken atlas.
+			if (atlas == null || atlas.anim == null || atlas.anim.metadata == null || atlas.anim.symbolDictionary == null)
+			{
+				atlasBroken = true;
+				_lastPlayedAnimation = AnimName;
+				return;
+			}
+			try
+			{
+				atlas.anim.play(AnimName, Force, Reversed, Frame);
+				atlas.update(0);
+			}
+			catch (e:Dynamic)
+			{
+				atlasBroken = true;
+				if (FlxG.log != null) FlxG.log.error('Could not play animation "$AnimName" on "$curCharacter": $e');
+				_lastPlayedAnimation = AnimName;
+				return;
+			}
 		}
 		_lastPlayedAnimation = AnimName;
 

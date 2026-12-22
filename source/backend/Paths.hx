@@ -385,10 +385,12 @@ class Paths
 	{
 		var path:String = getPath(key, TEXT, !ignoreMods);
 		#if sys
-		return (FileSystem.exists(path)) ? File.getContent(path) : null;
-		#else
-		return (OpenFlAssets.exists(path, TEXT)) ? Assets.getText(path) : null;
+		if (FileSystem.exists(path)) return File.getContent(path);
 		#end
+		// Loose files are not always beside the executable (embedded builds, a different
+		// working directory). Fall back to the packaged assets so JSON such as an atlas'
+		// Animation.json still loads instead of returning null.
+		return (OpenFlAssets.exists(path, TEXT)) ? OpenFlAssets.getText(path) : null;
 	}
 
 	inline static public function font(key:String)
