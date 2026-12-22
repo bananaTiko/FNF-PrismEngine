@@ -185,13 +185,12 @@ class PlayState extends MusicBeatState
 	public var defaultStageZoom:Float = 1; // the zoom the stage was set up with, used by the "Zoom Camera" event
 
 	// ---- Custom camera system (the functions live further down, after moveCamera) ----
-	/** Movement the focused character's sing animations add to the camera. `pos` is written by the system. */
+	/** Kept for scripts that read it. Sing animations no longer move the camera. */
 	public var camMove = {
-		isEnabled: true,
-		// Off by default: a leaning camera changes the stage framing on every note.
+		isEnabled: false,
 		isAngleEnabled: false,
 		pos: {x: 0.0, y: 0.0},
-		amount: 25.0,
+		amount: 0.0,
 		angle: 0.25,
 		mult: 1.0
 	};
@@ -3187,8 +3186,6 @@ class PlayState extends MusicBeatState
 		if (gf != null) fillCameraPos('gf', charCamPos.gfCam);
 		if (boyfriend != null) fillCameraPos('boyfriend', charCamPos.boyfriendCam);
 
-		updateCamMove();
-
 		// The bop adds zoom, this pulls it back to the base every frame.
 		if (camZooming)
 		{
@@ -3214,73 +3211,6 @@ class PlayState extends MusicBeatState
 		if (camAngleLerp && !Motion.reduced())
 			camGame.angle = FlxMath.lerp(camGame.angle, targetAngle, 1 - Math.exp(-elapsed * 8));
 		else camGame.angle = targetAngle;
-	}
-
-	/** Reads the focused character's animation and writes camMove.pos and camAngleOffset. */
-	function updateCamMove():Void
-	{
-		var pos:Dynamic = camMove.pos;
-		var angle:Float = 0;
-		var moving:Bool = camMove.isEnabled && !Motion.reduced() && cameraFocus != null && cameraFocus.length > 0;
-
-		if (moving)
-		{
-			var focus:Character = dad;
-			switch (cameraFocus)
-			{
-				case 'gf' | 'girlfriend': focus = gf;
-				case 'boyfriend' | 'bf' | 'player': focus = boyfriend;
-			}
-
-			if (focus != null)
-			{
-				var anim:String = focus.getAnimationName();
-				if (anim == null) anim = '';
-
-				var amount:Float = camMove.amount * camMove.mult;
-				if (anim.startsWith('singLEFT'))
-				{
-					pos.x = -amount;
-					angle = -camMove.angle * camMove.mult;
-				}
-				else if (anim.startsWith('singRIGHT'))
-				{
-					pos.x = amount;
-					angle = camMove.angle * camMove.mult;
-				}
-				else if (anim.startsWith('singUP')) pos.y = -amount;
-				else if (anim.startsWith('singDOWN')) pos.y = amount;
-				else
-				{
-					pos.x = 0;
-					pos.y = 0;
-				}
-			}
-			else
-			{
-				pos.x = 0;
-				pos.y = 0;
-			}
-		}
-		else
-		{
-			pos.x = 0;
-			pos.y = 0;
-		}
-
-		// Keep the shift inside a small part of the view, so the stage framing stays put.
-		if (cameraVars.maxMove > 0 && camGame.zoom > 0)
-		{
-			var limitX:Float = (FlxG.width / camGame.zoom) * cameraVars.maxMove;
-			var limitY:Float = (FlxG.height / camGame.zoom) * cameraVars.maxMove;
-			pos.x = Math.max(-limitX, Math.min(limitX, pos.x));
-			pos.y = Math.max(-limitY, Math.min(limitY, pos.y));
-		}
-
-		camAngleOffset = angle;
-		// The camera adds this after its follow maths, so stage tweens on camFollow still win.
-		if (Std.isOfType(camGame, backend.PsychCamera))
-			cast(camGame, backend.PsychCamera).followOffset.set(pos.x, pos.y);
 	}
 
 	/** `auto` hands the camera back to the chart sections. */
